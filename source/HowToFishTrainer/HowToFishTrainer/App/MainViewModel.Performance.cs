@@ -106,7 +106,6 @@ public sealed partial class MainViewModel
         Add("view.entity_overlay.configure", "实体标注", "战斗", "设置骨骼、红框及准心连线的显示距离。",
             "Rust 三维投影 Rust 辅助瞄准筛选与排序");
         Add("view.crosshair", "外置准星", "战斗", "调节准星形状、颜色和大小。", "准心 十字线");
-        Add("combat.feedback", "连杀热潮与战斗反馈", "战斗", "设置命中标记、爆头提示音、伤害飘字、武器散布与连杀热度。", "击杀 击败提示音");
         Add("combat.diagnostics", "战斗诊断", "战斗", "查看当前武器与锁定状态。", "仅观察 诊断模式");
         Add("casino.roulette", "幸运轮盘控制台", "幸运娱乐", "设置轮盘结果模式、局数和赔率。", "轮盘赌");
         Add("fun.challenge.start", "海鸥飞靶挑战", "趣味小功能", "设置本轮海鸥数量并开始射击挑战。", "打靶 靶场");
@@ -116,7 +115,6 @@ public sealed partial class MainViewModel
         Add("players.restore_room", "全房一键补满", "房间成员", "为房间成员恢复生命和饱食度。", "全房恢复");
         Add("world.position.last_death", "死亡前位置", "世界传送", "查看和使用上次记录的死亡位置。", "死亡坐标");
         Add("world.teleport.points", "保存的传送点", "世界传送", "保存、选择和管理坐标与分组。", "自定义传送点 坐标收藏");
-        Add("journal.fishing", "钓鱼手记", "钓鱼", "浏览鱼获记录和每局回顾。", "日志 图鉴");
         Add("journal.backups", "存档备份与恢复", "解锁中心", "管理存档备份。", "还原存档 回档");
         foreach (var definition in FunEventDefinitions.All)
             Add("fun.event." + definition.Id, definition.Title, "趣味小功能", definition.Description,

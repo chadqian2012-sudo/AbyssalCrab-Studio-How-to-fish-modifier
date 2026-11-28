@@ -181,7 +181,9 @@ static class PreferencesVerification
         Check(restored.AimAssist.Enabled&&restored.AimAssist.Strength==77&&restored.AimAssist.MaximumDistance==68.5&&!restored.AimAssist.LeadEnabled&&restored.AimAssist.HeadLockEnabled,
             "Aim restore enables only after loading the saved targeting parameters");
         Check(restored.Crosshair.Enabled&&restored.Crosshair.Color=="红色"&&restored.Crosshair.Size==24,"Crosshair restores its saved state and style");
-        Check(restored.CombatFeedback.Active&&restored.FunEventsPage.SlotMachine.Enabled&&restored.FunEventsPage.SlotMachine.TargetRarity==2,"Combat feedback and slot-machine states restore through their owners");
+        Check(!runtime.Commands.Any(c => c.FeatureId == "combat.feedback.configure"),
+            "A saved r33 combat-feedback switch cannot start feedback");
+        Check(restored.FunEventsPage.SlotMachine.Enabled&&restored.FunEventsPage.SlotMachine.TargetRarity==2,"Slot-machine state restores with its saved target");
         Check(restored.FunEventsPage.Roulette.Active&&restored.FunEventsPage.Roulette.CustomMultiplier==17,"Roulette restore applies the saved result, rounds and multiplier");
         Check(restored.AutoRefill&&restored.RefillLimitInput.Value==4&&restored.TrackDeathPosition,"Explicit restore may re-enable saved local automation switches without generating a wave immediately");
         NoOneShot(runtime);Check(Successful(restored),"Successful replay is reported after its command sequence completes");CloseSession(restored);
@@ -321,7 +323,7 @@ static class PreferencesVerification
             Check(!stop.IsCompleted,"Emergency-close fixture waits for the actual clear receipt");
             CloseSession(closing);var stopped=TrainerUserPreferences.Parse(closingStore.Json);
             Check(stopped.Session.Boolean("toggle:player.health.lock")==false&&stopped.Session.Boolean("toggle:player.fullness.lock")==false
-                &&new[]{"aimAssist","crosshair","combatFeedback","slotMachine","roulette","autoRefill"}.All(k=>stopped.Session.Boolean(k)==false),
+                &&new[]{"aimAssist","crosshair","slotMachine","roulette","autoRefill"}.All(k=>stopped.Session.Boolean(k)==false),
                 "Closing during emergency clear saves revoked intents for every stopped owner");
             Check(stopped.Session.Boolean("trackDeathPosition")==true,"Emergency stop retains unrelated saved observation preferences");
             pendingRuntime.Complete();AwaitSession(stop);

@@ -419,9 +419,34 @@ static class OverlayUiVerification
         vm.Connect(new OverlayUiRuntime(), CapabilityMatrix.For(SessionMode.Host, false));
         vm.AllFeatures.Single(f => f.Descriptor.Id == "player.health.lock").Enabled = true;
         type.GetField("_bridge", instance)!.SetValue(window, bridge);
-        using var journal = new FishingViewModel(Path.Combine(output, "tray-pending-journal"),
-            Path.Combine(output, "empty-test-save"), () => false, startTimer: true);
-        type.GetField("_fishingJournal", instance)!.SetValue(window, journal);
+        var backupDirectory = Path.Combine(output, "tray-pending-backups");
+        Directory.CreateDirectory(backupDirectory);
+        var journalPath = Path.Combine(backupDirectory, "fishing-journal.json");
+        var originalJournal = "{\"Version\":1,\"SaveRoot\":\"legacy-save\",\"AutoBackup\":false,\"LastNote\":\"keep me\"}";
+        File.WriteAllText(journalPath, originalJournal);
+        using var backups = (SaveBackupViewModel)typeof(MainViewModel).GetMethod("CreateSaveBackups", instance)!
+            .Invoke(vm, new object?[] { backupDirectory })!;
+        Check(backups.SaveRoot == "legacy-save" && !backups.AutoBackup &&
+            !File.Exists(journalPath + ".lock"), "Opening backups reads existing settings without locking the standalone journal");
+        var temporarySaves = Path.Combine(backupDirectory, "test-saves");
+        Directory.CreateDirectory(temporarySaves);
+        const string testWorld = "{\"Name\":\"offline\",\"Players\":[],\"WorldItems\":[]}";
+        File.WriteAllText(Path.Combine(temporarySaves, "World.txt"), testWorld);
+        backups.SaveRoot = temporarySaves;
+        // Keep the independent journal open as an older installation would.
+        using (File.Open(journalPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            await backups.CreateBackupAsync();
+            Check(backups.Backups.Count == 0, "Concurrent writes are refused while the independent journal holds its lease");
+        }
+        await backups.CreateBackupAsync();
+        Check(backups.Backups.Count == 1 && File.ReadAllText(journalPath) == originalJournal,
+            "Trainer backups still work and preserve every byte of the journal");
+        var backupPanel = new SaveBackupPanel { DataContext = backups };
+        Render(backupPanel, Path.Combine(output, "trainer-save-backups.png"), 800, 620);
+        Check(!Find<TabControl>(backupPanel).Any() && Find<Button>(backupPanel).Any(b => Equals(b.Content,"立即创建备份")),
+            "Trainer backup view renders backup actions without any journal tabs");
+        type.GetField("_backupModel", instance)!.SetValue(window, backups);
         var exitMethod = type.GetMethod("ExitFromTrayAsync", instance)!;
         byte[] header = new byte[4];
         async Task<JsonElement> ReadRequest()
@@ -490,9 +515,9 @@ static class OverlayUiVerification
         Check(SpinWait.SpinUntil(() => { if (!EventWaitHandle.TryOpenExisting(wakeName, out var stillOpen)) return true;
             stillOpen.Dispose(); return false; }, TimeSpan.FromSeconds(2)) && !exit.IsCompleted,
             "A duplicate launch cannot claim to wake an owner waiting for its shutdown receipt");
-        var journalTimer = (DispatcherTimer)typeof(FishingViewModel).GetField("_timer", instance)!.GetValue(journal)!;
-        Check(!journal.Writable && !journalTimer.IsEnabled && !exit.IsCompleted,
-            "The idle journal stops accepting backup work before exit waits for the game");
+        var backupTimer = (DispatcherTimer)typeof(SaveBackupViewModel).GetField("_timer", instance)!.GetValue(backups)!;
+        Check(!backups.Writable && !backupTimer.IsEnabled && !exit.IsCompleted && File.ReadAllText(journalPath) == originalJournal,
+            "Tray exit stops backup work and preserves the independent journal byte for byte");
         await Reply(inspection, false);
         await refresh.WaitAsync(limit.Token);
         var message = await ReadRequest();
@@ -545,6 +570,14 @@ static class OverlayUiVerification
         int callsBeforeRender = runtime.Calls.Count;
         int explicitCleanupCall = -1;
         for (int i = 0; i < tabs.Items.Count; i++) { tabs.SelectedIndex = i; Render(content, Path.Combine(output, "overlay-tab-" + i + ".png")); }
+        foreach (string query in new[] { "连杀热潮", "combat.feedback", "钓鱼手记", "journal.fishing" })
+        {
+            vm.FeatureQuery = query;
+            Check(vm.SearchResults.Count == 0, "Removed trainer feature is absent from shared search: " + query);
+        }
+        vm.FeatureQuery = "存档备份";
+        Check(vm.SearchResults.Any(h => h.Id == "journal.backups"), "The independent backup panel is still searchable");
+        vm.FeatureQuery = "";
         Check(tabs.Items.Count == 5, "Five overlay tabs construct and render");
         tabs.SelectedIndex = 1;
         for (int i = 0; i < vm.Pages.Count; i++)

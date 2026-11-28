@@ -24,7 +24,7 @@ public partial class TrainerContentView : UserControl
     private readonly DispatcherTimer _searchTimeout = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private SearchOutline? _searchOutline;
     private MainViewModel Model => (MainViewModel)DataContext;
-    internal Action<int>? OpenJournalRequested { get; set; }
+    internal Action? OpenBackupsRequested { get; set; }
     public TrainerContentView()
     {
         InitializeComponent();
@@ -90,9 +90,7 @@ public partial class TrainerContentView : UserControl
         }
     }
 
-    private void OpenJournal_Click(object sender, RoutedEventArgs e) => OpenJournalRequested?.Invoke(0);
-    private void OpenRecap_Click(object sender, RoutedEventArgs e) => OpenJournalRequested?.Invoke(2);
-    private void OpenSaveBackups_Click(object sender, RoutedEventArgs e) => OpenJournalRequested?.Invoke(3);
+    private void OpenSaveBackups_Click(object sender, RoutedEventArgs e) => OpenBackupsRequested?.Invoke();
 	private void TopCategories_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
 		if (IsCompact) TopCategories.ScrollIntoView(TopCategories.SelectedItem);

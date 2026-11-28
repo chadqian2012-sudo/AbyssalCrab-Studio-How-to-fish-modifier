@@ -117,7 +117,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 			{
 				RefreshFeatures();
 				OnPropertyChanged("IsCombatPage");
-                OnPropertyChanged(nameof(IsFishingPage));
                 OnPropertyChanged(nameof(IsSavePage));
 				OnPropertyChanged("IsTeleportPage");
 				OnPropertyChanged("IsFunEventsPage");
@@ -226,7 +225,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 	public string PageTitle => SelectedPage.Title;
 
 	public bool IsCombatPage => SelectedPage.Category == "战斗";
-    public bool IsFishingPage => SelectedPage.Category == "钓鱼";
     public bool IsSavePage => SelectedPage.Category == "解锁中心";
 
 	public bool IsTeleportPage => SelectedPage.Category == "世界传送";
@@ -678,7 +676,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		_runtime = runtime;
 		_capabilities = capabilities;
 		FunEventsPage.Connect(runtime, capabilities);
-		CombatFeedback.Connect(runtime,capabilities.CanExecute(Capability.HostWorld));
 		RoomMembersPage.Connect(runtime, capabilities);
 		AimAssist.Connect(runtime, capabilities);
 		Crosshair.Connect(runtime);
@@ -721,7 +718,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		Interlocked.Increment(ref _islandCatalogEpoch);
 		CancelCatalogRetry();
 		FunEventsPage.Disconnect();
-		CombatFeedback.Disconnect();
 		RoomMembersPage.Disconnect();
 		AimAssist.Disconnect();
 		Crosshair.Disconnect();
