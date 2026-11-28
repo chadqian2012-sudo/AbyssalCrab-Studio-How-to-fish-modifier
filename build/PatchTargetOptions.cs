@@ -25,6 +25,7 @@ internal static class PatchTargetOptions
     }
     public static void Main(string[] args)
     {
+        if (args[0] == "--remove-feedback") { RemoveFeedback(args[1]); return; }
         if (args[0] == "--spin-speed")
         {
             PatchSpinSpeed(args[1]);
@@ -132,6 +133,58 @@ internal static class PatchTargetOptions
             retainedMethods = before.Count - changed.Count, changedMethods = changed, addedMethods, noHelperDependency = true, gameInjected = false, gameAssetsWritten = false };
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(output)!, "runtime-audit.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"Combat challenge audited: {changed.Count} changed, {before.Count - changed.Count} retained, {addedMethods.Length} new methods; {Hash(output)}");
+    }
+
+    static void RemoveFeedback(string stage)
+    {
+        var parent = Path.Combine(stage, "r33-runtime.dll");
+        if (Hash(parent) != "01f9cf8608e625b2bc536d36bac8c4d420f957f1e966593e118024f49ad46387")
+            throw new InvalidDataException("Expected the r33 Runtime");
+        const string prefix = "AbyssalCrab.Runtime.";
+        string observer = prefix + "CombatFeedbackRuntime", bridge = prefix + "CombatBridgeRuntime";
+        using var module = ModuleDefMD.Load(parent);
+        using var source = ModuleDefMD.Load(Path.Combine(stage, "RemoveFeedback.dll"));
+        var before = module.GetTypes().SelectMany(t => t.Methods).ToDictionary(m => m.FullName, Body);
+        var allowed = new HashSet<string>();
+        var deleted = new HashSet<string>();
+        var retiredFields = new HashSet<string>();
+        foreach (var name in new[] { observer, bridge })
+        {
+            var updated = source.Find(name, false);
+            var names = name == bridge ? new[] { "TryHandle" } :
+                new[] { "LocalPrefix", "DamagePrefix", "DamagePostfix", "Tick", "Describe", "RequestReset", "Reset", "ReleaseIdleHooks" };
+            var target = PatchSpin.Clone(module, source, name, names);
+            foreach (var m in target.Methods.Where(m => names.Contains(m.Name.String))) allowed.Add(m.FullName);
+            if (name == bridge) continue;
+            foreach (var m in target.Methods.Where(m => !updated.Methods.Any(u => u.FullName == m.FullName)).ToArray())
+            { deleted.Add(m.FullName); target.Methods.Remove(m); }
+            foreach (var field in target.Fields.Where(f => !updated.Fields.Any(u => u.FullName == f.FullName)).ToArray())
+                { retiredFields.Add(field.FullName); target.Fields.Remove(field); }
+        }
+        foreach (string suffix in new[] { "CombatFeedbackRenderer", "CombatFeedbackState" })
+        {
+            var type = module.Find(prefix + suffix, false);
+            foreach (var m in type.Methods) deleted.Add(m.FullName);
+            module.Types.Remove(type);
+        }
+        var identity = SHA256.HashData(File.ReadAllBytes(Path.Combine(stage, "RemoveFeedback.dll")));
+        module.Mvid = new Guid(identity.AsSpan(0, 16));
+        module.Assembly.Name = "HowToFishTrainer.Runtime.NoFeedback." + Convert.ToHexString(identity)[..16];
+        var output = Path.Combine(stage, "candidate-runtime.dll");
+        module.Write(output);
+        using var result = ModuleDefMD.Load(output);
+        var methods = result.GetTypes().SelectMany(t => t.Methods).ToDictionary(m => m.FullName);
+        var changed = methods.Values.Where(m => Body(m) != before[m.FullName]).Select(m => m.FullName).ToArray();
+        if (!before.Keys.Except(methods.Keys).ToHashSet().SetEquals(deleted) || !changed.All(allowed.Contains) ||
+            methods.Values.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).Any(i =>
+                i.Operand is string text && (text == "combat.feedback.configure" || text == "combatFeedback") ||
+                i.Operand is IMethod call && deleted.Contains(call.FullName) ||
+                i.Operand is IField field && retiredFields.Contains(field.FullName)) ||
+            result.GetAssemblyRefs().Any(r => r.Name == "RemoveFeedback"))
+            throw new InvalidDataException("The feedback removal affected an unexpected method or left a reference");
+        File.WriteAllText(Path.Combine(stage, "runtime-audit.json"), JsonSerializer.Serialize(new
+        { passed = true, runtimeSha256 = Hash(output), changed, removed = deleted.OrderBy(n => n), retained = methods.Count - changed.Length },
+            new JsonSerializerOptions { WriteIndented = true }));
     }
 
     static void PatchSpinSpeed(string stage)

@@ -10,7 +10,7 @@ public partial class MainWindow
     private bool _experienceTickBusy;
     private void InitializeExperienceUi()
     {
-        _statusWidget=new StatusWidget(_viewModel,this,()=>AttachedProcessId,OpenJournal);
+        _statusWidget=new StatusWidget(_viewModel,this,()=>AttachedProcessId,OpenBackups);
         _experienceTimer=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(500)};
         _experienceTimer.Tick+=ExperienceTick;
         if(!Array.Exists(Environment.GetCommandLineArgs(),arg=>arg.Equals("--ui-preview",StringComparison.OrdinalIgnoreCase)))_experienceTimer.Start();

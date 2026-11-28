@@ -867,10 +867,6 @@
               </FrameworkElement.Style>
               <StackPanel>
                 <app:FeelPanel Visibility="{Binding HasFeelFeatures,Converter={StaticResource BoolToVisibility}}"/>
-                <app:CombatFeedbackPanel AutomationProperties.AutomationId="combat.feedback" Visibility="{Binding IsCombatPage,Converter={StaticResource BoolToVisibility}}" IsEnabled="{Binding CanEditParameters}"/>
-                <Border AutomationProperties.AutomationId="journal.fishing" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,12" Visibility="{Binding IsFishingPage,Converter={StaticResource BoolToVisibility}}">
-                  <StackPanel><TextBlock Text="钓鱼手记" Style="{StaticResource SectionTitle}"/><TextBlock Text="补记鱼获、查看存档图鉴，并保存每局回顾。" Style="{StaticResource Muted}" Margin="0,6,0,12"/><WrapPanel><Button Content="日志与图鉴" Click="OpenJournal_Click" Margin="0,0,10,0"/><Button Content="每局回顾" Click="OpenRecap_Click"/></WrapPanel></StackPanel>
-                </Border>
                 <Border AutomationProperties.AutomationId="journal.backups" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,12" Visibility="{Binding IsSavePage,Converter={StaticResource BoolToVisibility}}">
                   <StackPanel><TextBlock Text="存档备份与恢复" Style="{StaticResource SectionTitle}"/><TextBlock Text="备份磁盘存档，校验后手动恢复；恢复前保留当前存档副本。" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12"/><Button Content="管理存档备份" Click="OpenSaveBackups_Click" HorizontalAlignment="Left"/></StackPanel>
                 </Border>

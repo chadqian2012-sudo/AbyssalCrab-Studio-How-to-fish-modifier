@@ -55,8 +55,6 @@ public sealed partial class MainViewModel
             ObserveParameters(input, new[] { nameof(NumericInput.Text) });
         foreach (var card in FunEventsPage.Events.Where(card => card.HasEditableCount))
             ObserveParameters(card.CountInput, new[] { nameof(NumericInput.Text) });
-        CombatFeedback.SettingsChanged += SchedulePreferencesSave;
-        _parameterUnsubscribe.Add(() => CombatFeedback.SettingsChanged -= SchedulePreferencesSave);
         if (store != null)
         {
             _preferencesTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
@@ -67,10 +65,6 @@ public sealed partial class MainViewModel
     private void ApplyPreferences(TrainerUserPreferences p)
     {
             SoundEnabled = p.General.Boolean("soundEnabled") ?? SoundEnabled;
-            if(p.General.TryGetValue("combatFeedback",out var feedback)&&feedback.ValueKind==System.Text.Json.JsonValueKind.Object)
-            {
-                CombatFeedback.Load(System.Text.Json.JsonSerializer.Deserialize<CombatFeedbackOptions>(feedback.GetRawText()));
-            }
             if(p.General.TryGetValue("animalCounts",out var animalCounts)&&animalCounts.ValueKind==System.Text.Json.JsonValueKind.Object)
             {
                 var counts=System.Text.Json.JsonSerializer.Deserialize<AnimalCountSettings>(animalCounts.GetRawText());
@@ -211,7 +205,6 @@ public sealed partial class MainViewModel
             p.General.Put("entityOverlayBackend",EntityOverlayBackend);
             p.General.Put("rustProjection", RustProjection);
             p.General.Put("rustSelection", RustSelection);
-            p.General.Put("combatFeedback",CombatFeedback.Capture());
             p.General.Put("animalCounts",FunEventsPage.Events.Where(c=>c.HasEditableCount).ToDictionary(c=>c.Id,c=>c.RequestedCount));
             var t = p.Teleport;
             t.Put("query", TeleportPointQuery); t.Put("selectedGroup", SelectedTeleportGroup);
@@ -245,7 +238,7 @@ public sealed partial class MainViewModel
         foreach (var descriptor in FeatureRegistry.All.Where(f => f.Control == FeatureControl.Toggle))
             s.Put("toggle:" + descriptor.Id, _toggleStates.TryGetValue(descriptor.Id, out var state) && state.Enabled);
         s.Put("aimAssist", AimAssist.Enabled); s.Put("crosshair", Crosshair.Enabled);
-        s.Put("combatFeedback", CombatFeedback.Active); s.Put("slotMachine", FunEventsPage.SlotMachine.Enabled);
+        s.Put("slotMachine", FunEventsPage.SlotMachine.Enabled);
         s.Put("roulette", FunEventsPage.Roulette.Active); s.Put("autoRefill", AutoRefill);
         s.Put("trackDeathPosition", TrackDeathPosition); s.Put("diagnosticOnly", DiagnosticOnly);
         s.Put("widgetVisible", WidgetVisible); s.Put("compactNavigation", CompactNavigation);
@@ -294,12 +287,6 @@ public sealed partial class MainViewModel
             if (!AimAssist.Enabled) failures.Add(AimAssist.Status);
         }
         Crosshair.Enabled = session.Boolean("crosshair") == true;
-        if (session.Boolean("combatFeedback") == true)
-        {
-            await CombatFeedback.ApplyAsync();
-            if (!current()) return failures;
-            if (!CombatFeedback.Active) failures.Add(CombatFeedback.Status);
-        }
         if (session.Boolean("slotMachine") == true)
         {
             await FunEventsPage.SlotMachine.ApplyAsync();

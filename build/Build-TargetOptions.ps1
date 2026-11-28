@@ -10,12 +10,14 @@ param(
     [string]$ParentCorePath='',
     [switch]$RustKernels,
     [switch]$SpawnQuantities,
-    [switch]$SpinSpeed30
+    [switch]$SpinSpeed30,
+    [switch]$RemoveFeedback
 )
 $ErrorActionPreference='Stop'
 if($ProjectileR29){throw 'Build the historical r29 from its merged source. Use -RustKernels to patch r29 with the current source.'}
 if($RustKernels -and $WorldDrops){throw 'Select either -RustKernels or -WorldDrops.'}
 if(($SpawnQuantities -and ($WorldDrops -or $RustKernels)) -or ($SpinSpeed30 -and ($WorldDrops -or $RustKernels -or $SpawnQuantities))){throw 'Select a single patch target.'}
+if($RemoveFeedback -and ($WorldDrops -or $RustKernels -or $SpawnQuantities -or $SpinSpeed30)){throw 'Select a single patch target.'}
 $root=Split-Path -Parent $PSScriptRoot
 $stage=if($OutputDirectory){[IO.Path]::GetFullPath($OutputDirectory)}elseif($RustKernels){Join-Path $PSScriptRoot 'staging\rust-kernels'}elseif($WorldDrops){Join-Path $PSScriptRoot 'staging\world-drops'}else{Join-Path $PSScriptRoot 'staging\combat-challenge'}
 $runtime=Join-Path $root 'source\HowToFishTrainer\HowToFishTrainer.Runtime.dll'
@@ -33,6 +35,12 @@ if($SpinSpeed30){
     $parentName='r32-runtime.dll'
     $parent=Join-Path $stage $parentName
     $expected='cd2826ff62a0c984a9b71b884ecfb26d82e3f75af29fb263654157f237d7140f'
+}
+if($RemoveFeedback){
+    if(!$OutputDirectory){$stage=Join-Path $PSScriptRoot 'staging\remove-feedback'}
+    $parentName='r33-runtime.dll'
+    $parent=Join-Path $stage $parentName
+    $expected='01f9cf8608e625b2bc536d36bac8c4d420f957f1e966593e118024f49ad46387'
 }
 $DotnetPath=(Resolve-Path -LiteralPath $DotnetPath).Path
 $GameManagedDirectory=(Resolve-Path -LiteralPath $GameManagedDirectory).Path
@@ -60,13 +68,21 @@ function Compile([string]$name,[string[]]$sources,[string[]]$references,[string]
     if($LASTEXITCODE -ne 0){throw "Compilation failed: $name"}
     if($main){'{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}'|Set-Content -LiteralPath (Join-Path $stage ($name+'.runtimeconfig.json')) -Encoding utf8}
 }
-$names=@('AimAssistOptimizedRuntime.cs','GameplayTargeting.cs','GameplayRuntime.cs','CombatBridgeRuntime.cs','CombatFeedbackRuntime.cs','CombatFeedbackState.cs','MagicRangeRenderer.cs')
+$names=@('AimAssistOptimizedRuntime.cs','GameplayTargeting.cs','GameplayRuntime.cs','CombatBridgeRuntime.cs','CombatFeedbackRuntime.cs','MagicRangeRenderer.cs')
 $gameReferences=@('mscorlib.dll','System.dll','System.Core.dll','System.Numerics.dll','System.Numerics.Vectors.dll','netstandard.dll','Assembly-CSharp.dll','FishNet.Runtime.dll','UnityEngine.CoreModule.dll','UnityEngine.PhysicsModule.dll','UnityEngine.IMGUIModule.dll','UnityEngine.AnimationModule.dll','UnityEngine.AudioModule.dll','UnityEngine.TextRenderingModule.dll','Unity.InputSystem.dll','Newtonsoft.Json.dll')|ForEach-Object {Join-Path $GameManagedDirectory $_}
 $gameReferences+=@($parent,(Join-Path $root 'source\HowToFishTrainer\0Harmony.dll'))
 $netReferences=Get-ChildItem -LiteralPath (Join-Path $refs.FullName 'ref\net8.0') -Filter '*.dll' -File | Select-Object -ExpandProperty FullName
 if([IO.Path]::GetFullPath($DnlibPath) -ne (Join-Path $stage 'dnlib.dll')){Copy-Item -LiteralPath $DnlibPath -Destination (Join-Path $stage 'dnlib.dll') -Force}
 Compile 'PatchTargetOptions' @((Join-Path $PSScriptRoot 'PatchSpin.cs'),(Join-Path $PSScriptRoot 'PatchTargetOptions.cs')) ($netReferences+@($DnlibPath)) 'PatchTargetOptions'
-if($SpawnQuantities -or $SpinSpeed30){
+if($RemoveFeedback){
+    Compile 'RemoveFeedback' @((Join-Path $PSScriptRoot 'CombatFeedbackRuntime.cs'),(Join-Path $PSScriptRoot 'CombatBridgeRuntime.cs')) $gameReferences
+    & $DotnetPath (Join-Path $stage 'PatchTargetOptions.dll') --remove-feedback $stage
+    if($LASTEXITCODE -ne 0){throw 'Feedback removal audit failed'}
+    $audit=Get-Content -Raw -LiteralPath (Join-Path $stage 'runtime-audit.json') | ConvertFrom-Json
+    $files=[ordered]@{runtime=$runtime}
+    $candidates=@{runtime=(Join-Path $stage 'candidate-runtime.dll')}
+    $hashes=@{runtime=$audit.runtimeSha256}
+}elseif($SpawnQuantities -or $SpinSpeed30){
     $core=Join-Path $root 'patched\HowToFishTrainer.Core.dll'
     $parentCore=Join-Path $stage $parentName.Replace('runtime','core')
     $coreHash=if($SpinSpeed30){'c54c86db5aec8f944a70cfe046080440819acb748512487f47b7687870646846'}else{'6aa9e2c1778c37b02cd72ebc7e1b8c80bc8be6e0b9c08739b7fd2af3e314aee7'}
@@ -131,7 +147,7 @@ if($SpawnQuantities -or $SpinSpeed30){
     $candidates=@{runtime=(Join-Path $stage 'candidate-runtime.dll');core=(Join-Path $stage 'candidate-core.dll')}
     $hashes=@{runtime=$audit.runtime.sha256;core=$audit.core.sha256}
 }
-if($RustKernels -or $WorldDrops -or $SpawnQuantities -or $SpinSpeed30){
+if($RustKernels -or $WorldDrops -or $SpawnQuantities -or $SpinSpeed30 -or $RemoveFeedback){
     $suffix=[guid]::NewGuid().ToString('N')
     $installed=@()
     try{

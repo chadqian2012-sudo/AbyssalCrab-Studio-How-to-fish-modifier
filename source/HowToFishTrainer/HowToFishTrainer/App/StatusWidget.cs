@@ -32,7 +32,7 @@ public sealed partial class StatusWidget : Window, IDisposable
     private double _dragLeft, _dragTop;
     private UIElement? _dragElement;
 
-    public StatusWidget(MainViewModel vm, Window main, Func<int?> processId, Action<int>? openJournal = null)
+    public StatusWidget(MainViewModel vm, Window main, Func<int?> processId, Action? openBackups = null)
     {
         _vm = vm; _main = main; _processId = processId;
         _preview = Environment.GetCommandLineArgs().Contains("--ui-preview", StringComparer.OrdinalIgnoreCase);
@@ -40,7 +40,7 @@ public sealed partial class StatusWidget : Window, IDisposable
         ExpandedSurface.RenderTransformOrigin = new Point(0.5, 0.5);
         ExpandedSurface.RenderTransform = _expandedScale;
         DataContext = vm;
-        TrainerContent.OpenJournalRequested = tab => { SetExpanded(false, false); openJournal?.Invoke(tab); };
+        TrainerContent.OpenBackupsRequested = () => { SetExpanded(false, false); openBackups?.Invoke(); };
         SearchArea.Dismissed = CloseSearch;
         SearchArea.RevealResult = hit =>
         {

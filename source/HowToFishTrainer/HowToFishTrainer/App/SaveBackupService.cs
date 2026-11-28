@@ -29,9 +29,19 @@ public sealed class SaveBackupService
     public static string DefaultSaveRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "Dazed Games", "How to Fish", "Saves");
     private readonly string _backups;
     private readonly Func<bool> _gameRunning;
+    private readonly string? _writerLockPath;
     private readonly object _gate = new();
-    public SaveBackupService(string backups, Func<bool>? gameRunning = null)
-    { _backups = Root(backups); _gameRunning = gameRunning ?? IsGameRunning; }
+    public SaveBackupService(string backups, Func<bool>? gameRunning = null, string? writerLockPath = null)
+    { _writerLockPath = writerLockPath; _backups = Root(backups); _gameRunning = gameRunning ?? IsGameRunning; }
+    private FileStream? AcquireWriterLease()
+    {
+        if (_writerLockPath == null) return null;
+        NoLinks(_writerLockPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(_writerLockPath)!);
+        try { return new FileStream(_writerLockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33)
+        { throw new IOException("另一个窗口正在使用手记或存档备份，请关闭后再试。", e); }
+    }
     public static bool IsGameRunning()
     {
         try { var processes = Process.GetProcessesByName("How to Fish"); try { return processes.Length != 0; } finally { foreach (var p in processes) p.Dispose(); } }
@@ -136,7 +146,7 @@ public sealed class SaveBackupService
         finally { if (System.IO.Directory.Exists(staging) && Under(staging, _backups)) { NoLinks(staging); System.IO.Directory.Delete(staging, true); } }
     }
     public SaveBackupEntry Create(string root, string reason = "手动备份")
-    { lock (_gate) { var snapshot = Snapshot(root, false, out string signature); return Persist(root, snapshot, reason) with { SourceSignature = signature }; } }
+    { lock (_gate) { using var lease = AcquireWriterLease(); var snapshot = Snapshot(root, false, out string signature); return Persist(root, snapshot, reason) with { SourceSignature = signature }; } }
     public IReadOnlyList<SaveBackupEntry> List()
     {
         NoLinks(_backups); if (!System.IO.Directory.Exists(_backups)) return Array.Empty<SaveBackupEntry>();
@@ -172,6 +182,7 @@ public sealed class SaveBackupService
     {
         lock (_gate)
         {
+            using var lease = AcquireWriterLease();
             if (_gameRunning()) throw new IOException("请完全退出 How to Fish 后再恢复存档");
             entry = ReadEntry(entry.Directory);
             if (entry.Manifest.Files.Count == 0) throw new IOException("此恢复前副本为空，没有可恢复的文件");

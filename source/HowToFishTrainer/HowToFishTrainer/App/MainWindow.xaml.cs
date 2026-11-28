@@ -80,7 +80,7 @@ public partial class MainWindow : Window, IComponentConnector
 		_license.StatusChanged += License_StatusChanged;
 		InitializeComponent();
 		DataContext = _viewModel;
-        TrainerContent.OpenJournalRequested = OpenJournal;
+        TrainerContent.OpenBackupsRequested = OpenBackups;
         SearchArea.RevealResult = TrainerContent.RevealSearchHit;
         SearchArea.Dismissed = CloseSearch;
 		_crosshairOverlay = new CrosshairOverlay(_viewModel.Crosshair, () => AttachedProcessId, Dispatcher);
@@ -144,14 +144,14 @@ public partial class MainWindow : Window, IComponentConnector
         if (_appearanceClosing) return;
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        _fishingWindow?.Show();
+        _backupWindow?.Show();
         Activate();
     }
 
     private void HideToTray()
     {
         SearchArea.Visibility = Visibility.Collapsed;
-        _fishingWindow?.Hide();
+        _backupWindow?.Hide();
         Hide();
     }
 
@@ -174,10 +174,10 @@ public partial class MainWindow : Window, IComponentConnector
     internal async Task ExitFromTrayAsync()
     {
         if (_appearanceClosing) return;
-        if (_fishingJournal?.Busy == true)
+        if (_backupModel?.Busy == true)
         {
             RestoreFromTray();
-            MessageBox.Show(this, "钓鱼手记正在读取、备份或恢复，请等待完成后退出。", "任务进行中");
+            MessageBox.Show(this, "正在读取、备份或恢复存档，请等待完成后退出。", "任务进行中");
             return;
         }
         _appearanceClosing = true;
@@ -185,9 +185,9 @@ public partial class MainWindow : Window, IComponentConnector
         (Application.Current as App)?.StopTrayActivation();
         _timer.Stop();
         IsEnabled = false;
-        if (_fishingWindow != null) _fishingWindow.IsEnabled = false;
+        if (_backupWindow != null) _backupWindow.IsEnabled = false;
         if (_trayMenu != null) _trayMenu.Enabled = false;
-        _fishingJournal?.Dispose();
+        _backupModel?.Dispose();
         // Save the user's enabled switches before disconnect invalidates pending operations.
         CloseExperienceUi();
         _viewModel.ClosePreferences();
@@ -609,7 +609,7 @@ public partial class MainWindow : Window, IComponentConnector
         _trayIcon = null;
         _trayMenu?.Dispose();
         _trayImage?.Dispose();
-        _fishingJournal?.Dispose();
+        _backupModel?.Dispose();
         CloseExperienceUi();
         _viewModel.ClosePreferences();
 		// 释放页面切换动画留在内容区上的动画时钟。

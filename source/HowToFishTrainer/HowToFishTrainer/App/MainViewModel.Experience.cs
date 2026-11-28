@@ -16,7 +16,6 @@ namespace HowToFishTrainer.App;
 
 public sealed partial class MainViewModel
 {
-    public CombatFeedbackViewModel CombatFeedback { get; } = new();
     private ExperienceSettings _experience = new();
     private ExperienceSettingsStore _experienceStore = new(null);
     private DispatcherTimer? _experienceSaveTimer;
@@ -143,7 +142,7 @@ public sealed partial class MainViewModel
     {
         get {
             var titles = _toggleStates.Where(e=>e.Value.Enabled).Select(e=>FeatureRegistry.All.FirstOrDefault(f=>f.Id==e.Key)?.Title ?? e.Key).ToList();
-            if(AimAssist.Enabled) titles.Add("辅助瞄准"); if(Crosshair.Enabled) titles.Add("外置准星"); if(AutoRefill) titles.Add("海鸥自动补充"); if(CombatFeedback.Active)titles.Add("战斗反馈");
+            if(AimAssist.Enabled) titles.Add("辅助瞄准"); if(Crosshair.Enabled) titles.Add("外置准星"); if(AutoRefill) titles.Add("海鸥自动补充");
             return titles.Count==0 ? "持续功能均已关闭" : string.Join(" · ",titles);
         }
     }
@@ -310,9 +309,6 @@ public sealed partial class MainViewModel
     private void InitializeExperience(string? path)
     {
         _experienceStore=new(path); _experience=_experienceStore.Load();
-        CombatFeedback.Load(_experience.CombatFeedback);
-        CombatFeedback.SettingsChanged+=()=>{_experience.CombatFeedback=CombatFeedback.Capture();ScheduleExperienceSave();};
-        CombatFeedback.PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(CombatFeedback.Active))OnPropertyChanged(nameof(ActiveFeaturesText));};
         foreach(var card in FunEventsPage.Events.Where(e=>e.HasEditableCount))
         {
             if(_experience.AnimalCounts.TryGetValue(card.Id,out int count))card.CountInput.Value=count;
@@ -386,7 +382,6 @@ public sealed partial class MainViewModel
                 _restoringPreferences=true;
                 try{_parameterDrafts.Clear();_preferences=parameters;ApplyPreferences(parameters);}
                 finally{_restoringPreferences=false;}
-                _experience.CombatFeedback=CombatFeedback.Capture();ScheduleExperienceSave();
             }
             finally { if(Current() && runtime!=null)AimAssist.Connect(runtime,_capabilities); }
             _preferredIslandKey=parameters.Teleport.Text("islandKey");
@@ -409,7 +404,7 @@ public sealed partial class MainViewModel
         CaptureSessionSwitches();
         foreach(var descriptor in FeatureRegistry.All.Where(f=>f.Control==FeatureControl.Toggle))
             _preferences.Session.Put("toggle:"+descriptor.Id,false);
-        foreach(string key in new[]{"aimAssist","crosshair","combatFeedback","slotMachine","roulette","autoRefill"})
+        foreach(string key in new[]{"aimAssist","crosshair","slotMachine","roulette","autoRefill"})
             _preferences.Session.Put(key,false);
         _preferencesDirty=true;
         int version=Volatile.Read(ref _presetApplyVersion);
@@ -524,7 +519,6 @@ public sealed partial class MainViewModel
         }
         FunEventsPage.SlotMachine.CancelPendingOperation();
         AutoRefill = false;
-        CombatFeedback.ResetSession();
         _autoGeneration++;
         _experienceWorkVersion++;
         _experienceWorkBusy = false;
@@ -534,19 +528,18 @@ public sealed partial class MainViewModel
         _curveAppliedSpeed = null;
     }
     private void ResetPendingSessionWork(){_positionContextEpoch++;_islandLoadBusy=false;Volatile.Write(ref _proofRefreshBusy,0);_positionActionBusy=false;_deathSampleBusy=false;OnPropertyChanged(nameof(CanPositionAction));OnPropertyChanged(nameof(CanLoadSelectedIsland));}
-    internal void ResetExperienceWorld(){ResetGullChallenge("已离开本轮飞靶挑战");InvalidatePresetApply();StopExperienceAutomation();CombatFeedback.ResetSession();ResetPendingSessionWork();_safePosition=null;_lastLivingPosition=_deathPosition=null;_lastSampleAlive=false;TrackDeathPosition=false;DeathPositionStatus="世界已切换，临时位置已清空";CombatDiagnostics="世界已切换，等待读取新会话";}
+    internal void ResetExperienceWorld(){ResetGullChallenge("已离开本轮飞靶挑战");InvalidatePresetApply();StopExperienceAutomation();ResetPendingSessionWork();_safePosition=null;_lastLivingPosition=_deathPosition=null;_lastSampleAlive=false;TrackDeathPosition=false;DeathPositionStatus="世界已切换，临时位置已清空";CombatDiagnostics="世界已切换，等待读取新会话";}
     public void UpdateExperienceSession(JsonElement? raw) => UpdateExperienceSession(raw, null);
     public void UpdateExperienceSession(JsonElement? raw, string? inspectedGullRound)
     {
-        if(raw is JsonElement feedbackSession)
+        if(raw is JsonElement sessionData)
         {
-            CombatFeedback.UpdateSession(feedbackSession);
             if (_gullState is GullRoundState.Active or GullRoundState.StartUnconfirmed or GullRoundState.StopUnconfirmed)
             {
                 if (inspectedGullRound != null && inspectedGullRound == GullRoundForInspection &&
-                    feedbackSession.ValueKind == JsonValueKind.Object && feedbackSession.TryGetProperty("gullChallenge",out var round) && round.ValueKind == JsonValueKind.Null)
+                    sessionData.ValueKind == JsonValueKind.Object && sessionData.TryGetProperty("gullChallenge",out var round) && round.ValueKind == JsonValueKind.Null)
                     ResetGullChallenge("本轮已从运行时清除，最终成绩未知");
-                else ApplyGullResult(feedbackSession);
+                else ApplyGullResult(sessionData);
             }
         }
         if(raw is not JsonElement session||session.ValueKind!=JsonValueKind.Object){CombatDiagnostics="当前运行时未提供诊断数据";if(AutoRefill){AutoRefill=false;AutoRefillStatus="缺少会话计数，自动补充已停止";}return;}

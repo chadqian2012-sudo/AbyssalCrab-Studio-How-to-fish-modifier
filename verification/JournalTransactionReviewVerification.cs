@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -47,6 +48,19 @@ static class JournalTransactionReviewVerification
         object? timing = null;
         try
         {
+            var culture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                using var journal = new FishingViewModel(gameRunning: () => false, startTimer: false);
+                journal.BeginSession();
+                journal.SpeciesText = "Test fish";
+                journal.WeightText = "2,75";
+                journal.AddCatch();
+                Check(journal.WeightError == "" && journal.Catches.Count == 1 && journal.Catches[0].WeightKg == 2.75,
+                    "The journal accepts and records the same localized weight displayed by its editor");
+            }
+            finally { CultureInfo.CurrentCulture = culture; }
             string journalPath = Path.Combine(folder, "version-compatibility.json");
             const string validJournal = "{\"Version\":1,\"LastNote\":\"previous\"}";
             const string futureJournal = "{\"Sessions\":{},\"Version\":2}";
