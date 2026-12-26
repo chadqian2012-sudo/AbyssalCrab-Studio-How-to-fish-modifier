@@ -39,28 +39,22 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:app="clr-namespace:HowToFishTrainer.App">
 
-  <!-- =======================================================================
-       1. 调色板（既有令牌，色值一字不改）
-       ======================================================================= -->
-  <SolidColorBrush x:Key="BgBrush" Color="#F8F6FA" />
-  <SolidColorBrush x:Key="PanelBrush" Color="#FCFBFD" />
+  <SolidColorBrush x:Key="BgBrush" Color="#F1F5FA" />
+  <SolidColorBrush x:Key="PanelBrush" Color="#FBFCFE" />
   <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="AccentBrush" Color="#466E7D" />
-  <SolidColorBrush x:Key="AccentDarkBrush" Color="#32525E" />
-  <SolidColorBrush x:Key="AccentSoftBrush" Color="#E9EEF1" />
+  <SolidColorBrush x:Key="AccentBrush" Color="#0967D1" />
+  <SolidColorBrush x:Key="AccentDarkBrush" Color="#084FAD" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="#DFEEFF" />
   <SolidColorBrush x:Key="GoldBrush" Color="#8C6A32" />
-  <SolidColorBrush x:Key="TextBrush" Color="#251F2A" />
-  <!-- 次文字：由 #776D7C 收到 #6F6575。依据是**合成后**的实测对比度（verification/polish/composited-contrast-audit.json），不是纸面换算：
-       #776D7C 在玻璃底上会掉到 4.5:1 以下 —— 页头说明 3.73、禁用主按钮文字 4.14、等待态 4.46；
-       #6F6575 在所有这些底色上都 >= 4.66，同时仍是同一色系的次级灰，与 TextBrush 的层次关系不变。 -->
-  <SolidColorBrush x:Key="MutedBrush" Color="#6F6575" />
-  <SolidColorBrush x:Key="SuccessBrush" Color="#347B5C" />
+  <SolidColorBrush x:Key="TextBrush" Color="#13233D" />
+  <SolidColorBrush x:Key="MutedBrush" Color="#52657C" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="#138059" />
   <SolidColorBrush x:Key="WarningBrush" Color="#95651F" />
-  <SolidColorBrush x:Key="DangerBrush" Color="#B24C62" />
-  <SolidColorBrush x:Key="LineBrush" Color="#DEE5E8" />
+  <SolidColorBrush x:Key="DangerBrush" Color="#B62B48" />
+  <SolidColorBrush x:Key="LineBrush" Color="#DDE6F0" />
 
   <!-- =======================================================================
-       1b. Liquid Glass 材质层与层级 token（新增，不改上面任何既有键的值）
+       1b. Liquid Glass 材质层与层级 token
 
        目标：借鉴 iOS 26/27 Liquid Glass 的「清透但可读、柔和圆角、有层次的表面」，
        在纯 WPF 里用受控底色 + 渐变着色 + 细边缘高光做出来，不使用 AllowsTransparency、
@@ -75,7 +69,7 @@
        边缘高光统一「上亮下柔」，光源方向一致，不在每张卡上放随机斑点。
        ======================================================================= -->
 
-  <!-- 页面背景：极浅冷灰青渐变，比原纯色 #F8F6FA 多一点纵深 -->
+  <!-- 页面背景：极浅冷灰青渐变，比原纯色 #F1F5FA 多一点纵深 -->
   <LinearGradientBrush x:Key="GlassCanvasBrush" StartPoint="0,0" EndPoint="0.35,1">
     <GradientStop Color="#EDF3F7" Offset="0" />
     <GradientStop Color="#E5EDF2" Offset="0.55" />
@@ -170,7 +164,7 @@
   <!-- 层级圆角：窗口 22 / 主容器 20 / 卡片 18 / 字段 11 / 胶囊按高度一半 -->
   <CornerRadius x:Key="RadiusWindow">22</CornerRadius>
   <CornerRadius x:Key="RadiusContainer">20</CornerRadius>
-  <CornerRadius x:Key="RadiusCard">18</CornerRadius>
+  <CornerRadius x:Key="RadiusCard">16</CornerRadius>
   <CornerRadius x:Key="RadiusField">11</CornerRadius>
   <!-- 控件级圆角。这三个原先是散落在各模板里的字面量（按钮 8 / 导航项 12 / 胶囊标签 16），
        收成令牌只是为了让"层级圆角"这一套说法在磁盘上真的成立，
@@ -210,7 +204,7 @@
        都写了 FillBehavior="Stop"。理由是这两条动画的终值与触发器的静态 Setter 兜底值
        **完全相等**（进入 = 0.42，退出 = 1），所以时钟结束即释放、属性回落到基值不会产生
        任何视觉跳变；反之若用默认的 HoldEnd，每一个"启动时就处于禁用态"的控件都会常驻一个
-       时钟（实测 18 → 54）。这与 PageFadeIn 是同一条理由。
+       时钟（实测 18 → 54）。
        注意：不是所有保持态都能这么处理 —— 导航项选中态 SelFill、失焦遮罩的终值
        **不等于**基值，必须靠 HoldEnd 维持，改成 Stop 会直接破坏该状态。 -->
   <sys:Double x:Key="DisabledOpacity">0.42</sys:Double>
@@ -235,18 +229,18 @@
   <BackEase x:Key="EaseSelect" EasingMode="EaseOut" Amplitude="0.18" />
 
 
-  <SolidColorBrush x:Key="HoverBrush" Color="#EFF4F6" />
-  <SolidColorBrush x:Key="AccentWashBrush" Color="#F2F6F7" />
-  <SolidColorBrush x:Key="AccentLineBrush" Color="#B9CDD5" />
+  <SolidColorBrush x:Key="HoverBrush" Color="#ECF3FA" />
+  <SolidColorBrush x:Key="AccentWashBrush" Color="#EFF6FF" />
+  <SolidColorBrush x:Key="AccentLineBrush" Color="#BFD7F1" />
   <!-- 激活窗口“赞助版”对比卡的浅底与边线（原为字面量，值未改，只是收成令牌） -->
-  <SolidColorBrush x:Key="AccentTintBrush" Color="#F4F8F9" />
-  <SolidColorBrush x:Key="AccentEdgeBrush" Color="#A8C3CC" />
+  <SolidColorBrush x:Key="AccentTintBrush" Color="#F2F6FB" />
+  <SolidColorBrush x:Key="AccentEdgeBrush" Color="#92BBE7" />
   <SolidColorBrush x:Key="FieldBrush" Color="#FFFFFF" />
-  <!-- 输入框边线单独一档：白底白面时边线是唯一的边界线索，原 #B9CDD5 对白底只有 1.65:1。
-       #96B0BB 是同一个色相向主色混 30% 得到的，对白底 2.28:1，明显看得清又不显得加粗。
+  <!-- 输入框边线单独一档：白底白面时边线是唯一的边界线索，原 #BFD7F1 对白底只有 1.65:1。
+       #A2B6CC 是同一个色相向主色混 30% 得到的，对白底 2.28:1，明显看得清又不显得加粗。
        没有取到 WCAG 非文本 3:1 是有意的：3:1 需要 #7494A0 这种深度，会让 170 个输入框的
        边框整体变重，与「保留原有观感」冲突。此处按「明显改善 + 不改变整体气质」取舍。 -->
-  <SolidColorBrush x:Key="FieldLineBrush" Color="#96B0BB" />
+  <SolidColorBrush x:Key="FieldLineBrush" Color="#A2B6CC" />
   <SolidColorBrush x:Key="SuccessSoftBrush" Color="#EDF8F2" />
   <SolidColorBrush x:Key="SuccessLineBrush" Color="#CDE8D8" />
   <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF9EA" />
@@ -371,7 +365,7 @@
     <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
   </Style>
   <Style x:Key="H1" TargetType="{x:Type TextBlock}">
-    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontSize" Value="26" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
   </Style>
@@ -403,110 +397,48 @@
        6. 按钮族（Apple 质感：白面 + 1px 极浅边线 + 悬停/按下动效）
        ======================================================================= -->
 
-  <!-- 6.1 隐式 Button：8px 圆角、白面、悬停 HoverBrush + AccentLineBrush 边线（MotionHover）、
-       按下 0.98 缩放、禁用 DisabledOpacity 透明 -->
-  <Style x:Key="{x:Type Button}" TargetType="{x:Type Button}">
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-    <Setter Property="Background" Value="{StaticResource CardBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="15,9" />
-    <Setter Property="FrameworkElement.Cursor" Value="Hand" />
-    <Setter Property="FrameworkElement.FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="SnapsToDevicePixels" Value="True" />
+  <!-- One hit surface and keyboard focus treatment for all button variants. -->
+  <Style x:Key="{x:Type Button}" TargetType="Button">
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+    <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="15,9"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+    <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
     <Setter Property="Template">
       <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-            <Border Name="Surface"
-                    Background="{TemplateBinding Control.Background}"
-                    BorderBrush="{TemplateBinding Control.BorderBrush}"
-                    BorderThickness="{TemplateBinding Control.BorderThickness}"
-                    CornerRadius="{StaticResource RadiusControl}" />
-            <Border Name="HoverFill" Background="{StaticResource HoverBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <Border Name="HoverLine" BorderBrush="{StaticResource AccentLineBrush}" BorderThickness="1"
-                    CornerRadius="{StaticResource RadiusControl}" Opacity="0" IsHitTestVisible="False" />
-            <ContentPresenter Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding Control.VerticalContentAlignment}"
-                              RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Control.Foreground}" />
-          </Grid>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Surface" CornerRadius="{StaticResource RadiusControl}" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <Grid>
+              <Border x:Name="Hover" CornerRadius="{StaticResource RadiusControl}" Background="#1908387E" Opacity="0" IsHitTestVisible="False"/>
+              <ContentPresenter Name="Caption" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" SnapsToDevicePixels="True"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+            </Grid>
+          </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="HoverLine" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="HoverLine" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionHover}"/>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="{StaticResource MotionRelease}"/>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
             </Trigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Hover" Property="Background" Value="#38052C78"/>
             </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Surface" Property="Background" Value="{StaticResource AccentTintBrush}"/>
+              <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+              <Setter TargetName="Caption" Property="TextElement.Foreground" Value="{StaticResource MutedBrush}"/>
+              <Setter Property="Cursor" Value="Arrow"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -514,519 +446,37 @@
     </Setter>
   </Style>
 
-  <!-- 6.2 PrimaryButton：AccentBrush 面 + 白字，悬停 AccentDarkBrush（MotionHover），按下 0.98 -->
-  <Style x:Key="PrimaryButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-    <Setter Property="Foreground" Value="#FFFFFFFF" />
-    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-            <Border Name="Surface"
-                    Background="{TemplateBinding Control.Background}"
-                    BorderBrush="{TemplateBinding Control.BorderBrush}"
-                    BorderThickness="{TemplateBinding Control.BorderThickness}"
-                    CornerRadius="{StaticResource RadiusControl}" />
-            <Border Name="HoverFill" Background="{StaticResource AccentDarkBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <ContentPresenter Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding Control.VerticalContentAlignment}"
-                              RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Control.Foreground}" />
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <!-- 禁用态不再只靠整体 0.42 透明度：那会让实心主色按钮塌成一条边界不清的灰条
-                   （例如未连接游戏时的“来一波”）。改为中性实色 + 次级文字，仍明确不可点，
-                   但保留按钮轮廓；文字对比度约 4.1:1。 -->
-              <Setter Property="Control.Background" Value="#E8ECEE" />
-              <Setter Property="Control.BorderBrush" Value="{StaticResource AccentLineBrush}" />
-              <Setter Property="Control.Foreground" Value="{StaticResource MutedBrush}" />
-              <Setter Property="UIElement.Opacity" Value="1" />
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+  <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderThickness" Value="0"/>
   </Style>
 
-  <!-- 6.3 DangerButton：浅危险面 + DangerBrush 文字，悬停 DangerSoftBrush/DangerLineBrush -->
-  <Style x:Key="DangerButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#FFF8F9" />
-    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-    <Setter Property="BorderBrush" Value="#E8BCC6" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-            <Border Name="Surface"
-                    Background="{TemplateBinding Control.Background}"
-                    BorderBrush="{TemplateBinding Control.BorderBrush}"
-                    BorderThickness="{TemplateBinding Control.BorderThickness}"
-                    CornerRadius="{StaticResource RadiusControl}" />
-            <Border Name="HoverFill" Background="{StaticResource DangerSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <Border Name="HoverLine" BorderBrush="{StaticResource DangerLineBrush}" BorderThickness="1"
-                    CornerRadius="{StaticResource RadiusControl}" Opacity="0" IsHitTestVisible="False" />
-            <ContentPresenter Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding Control.VerticalContentAlignment}"
-                              RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Control.Foreground}" />
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="HoverLine" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="HoverLine" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+  <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="#FFF8F9"/>
+    <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource DangerLineBrush}"/>
   </Style>
 
-  <!-- 6.4 GhostButton：透明底、AccentDarkBrush 文字，悬停 AccentWashBrush 底 -->
-  <Style x:Key="GhostButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#00FFFFFF" />
-    <Setter Property="BorderBrush" Value="#00FFFFFF" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource AccentDarkBrush}" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-            <Border Name="Surface"
-                    Background="{TemplateBinding Control.Background}"
-                    BorderBrush="{TemplateBinding Control.BorderBrush}"
-                    BorderThickness="{TemplateBinding Control.BorderThickness}"
-                    CornerRadius="{StaticResource RadiusControl}" />
-            <Border Name="HoverFill" Background="{StaticResource AccentWashBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <ContentPresenter Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding Control.VerticalContentAlignment}"
-                              RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Control.Foreground}" />
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+  <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Foreground" Value="{StaticResource AccentDarkBrush}"/>
   </Style>
 
-  <!-- 6.5 IconButton：32×32、圆角 8、居中图标，悬停 HoverBrush、按下 0.94 -->
-  <Style x:Key="IconButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Background" Value="#00FFFFFF" />
-    <Setter Property="BorderBrush" Value="#00FFFFFF" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-            <Border Name="Surface"
-                    Background="{TemplateBinding Control.Background}"
-                    BorderBrush="{TemplateBinding Control.BorderBrush}"
-                    BorderThickness="{TemplateBinding Control.BorderThickness}"
-                    CornerRadius="{StaticResource RadiusControl}" />
-            <Border Name="HoverFill" Background="{StaticResource HoverBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <ContentPresenter Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="Center"
-                              VerticalAlignment="Center"
-                              RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Control.Foreground}" />
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.94" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.94" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+  <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+    <Setter Property="Width" Value="32"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+    <Setter Property="FontSize" Value="14"/>
   </Style>
 
-  <!-- 6.6 WindowButton：保持 42×34 外形，改为图标按钮质感（底色 MotionHover 过渡）；
-       关闭键（Foreground = DangerBrush，由 MainWindow 设置）悬停转 DangerSoftBrush 底 -->
-  <Style x:Key="WindowButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Width" Value="42" />
-    <Setter Property="Height" Value="34" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="Margin" Value="3,0,0,0" />
-    <Setter Property="Background" Value="#00FFFFFF" />
-    <Setter Property="BorderBrush" Value="#00FFFFFF" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-            <Border Name="Surface"
-                    Background="{TemplateBinding Control.Background}"
-                    BorderBrush="{TemplateBinding Control.BorderBrush}"
-                    BorderThickness="{TemplateBinding Control.BorderThickness}"
-                    CornerRadius="{StaticResource RadiusControl}" />
-            <Border Name="HoverFill" Background="{StaticResource HoverBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <Border Name="CloseFill" Background="{StaticResource DangerSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
-                    Opacity="0" IsHitTestVisible="False" />
-            <ContentPresenter Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="Center"
-                              VerticalAlignment="Center"
-                              RecognizesAccessKey="True"
-                              TextElement.Foreground="{TemplateBinding Control.Foreground}" />
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <!-- 关闭键：悬停且文字为 DangerBrush（同一实例，引用相等即命中） -->
-            <MultiTrigger>
-              <MultiTrigger.Conditions>
-                <Condition Property="UIElement.IsMouseOver" Value="True" />
-                <Condition Property="Control.Foreground" Value="{StaticResource DangerBrush}" />
-              </MultiTrigger.Conditions>
-              <MultiTrigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="CloseFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </MultiTrigger.EnterActions>
-              <MultiTrigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="CloseFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </MultiTrigger.ExitActions>
-            </MultiTrigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.94" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.94" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+  <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+    <Setter Property="Width" Value="42"/>
+    <Setter Property="Height" Value="34"/>
+    <Setter Property="Margin" Value="3,0,0,0"/>
   </Style>
 
   <!-- =======================================================================
@@ -1770,147 +1220,32 @@
        8. 列表 / 导航（切换选项动画）
        ======================================================================= -->
 
-  <!-- 8.1 NavListItem：最小高度 44px、左侧 3px 主色指示条（EaseSwitch 展开）、
-       选中底色 180ms 过渡、文字颜色过渡到 AccentDarkBrush、悬停 HoverBrush、
-       按下轻微缩放。29×29 图标底与 13px 半粗标题由 MainWindow 的 ItemTemplate
-       提供（同一 ItemContainerStyle 不得重复渲染内容）。 -->
-  <Style x:Key="NavListItem" TargetType="{x:Type ListBoxItem}">
-    <Setter Property="Padding" Value="20,12" />
-    <Setter Property="Margin" Value="0,1" />
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="FrameworkElement.Cursor" Value="Hand" />
-    <Setter Property="FrameworkElement.FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-    <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
-    <Setter Property="SnapsToDevicePixels" Value="True" />
+  <Style x:Key="NavListItem" TargetType="ListBoxItem">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="MinHeight" Value="38"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
     <Setter Property="Template">
       <Setter.Value>
-        <ControlTemplate TargetType="{x:Type ListBoxItem}">
-          <Grid Name="Root" MinHeight="44" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1" />
-            </Grid.RenderTransform>
-              <Border Name="Surface" Background="Transparent" CornerRadius="{StaticResource RadiusNav}" Margin="6,2,8,2" />
-              <Border Name="HoverFill" Background="{StaticResource HoverBrush}" CornerRadius="{StaticResource RadiusNav}" Margin="6,2,8,2"
-                    Opacity="0" IsHitTestVisible="False" />
-              <Border Name="SelFill" Background="{StaticResource AccentWashBrush}" CornerRadius="{StaticResource RadiusNav}" Margin="6,2,8,2"
-                    Opacity="0" IsHitTestVisible="False" />
-            <Border Name="Indicator" Width="3" HorizontalAlignment="Left" Margin="6,9,0,9"
-                    CornerRadius="0,2,2,0" Background="{StaticResource AccentBrush}"
-                    RenderTransformOrigin="0,0.5">
-              <Border.RenderTransform>
-                <ScaleTransform ScaleX="0" ScaleY="1" />
-              </Border.RenderTransform>
-            </Border>
-            <ContentPresenter Name="Content" Margin="{TemplateBinding Control.Padding}"
-                              HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}"
-                              VerticalAlignment="Center">
-              <TextElement.Foreground>
-                <SolidColorBrush Color="#251F2A" />
-              </TextElement.Foreground>
-            </ContentPresenter>
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="ListBoxItem.IsSelected" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="SelFill" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Indicator"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionExpand}" EasingFunction="{StaticResource EaseSwitch}" />
-                    <ColorAnimation Storyboard.TargetName="Content"
-                                    Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                    To="#32525E" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="SelFill" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Indicator"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                    <ColorAnimation Storyboard.TargetName="Content"
-                                    Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                    To="#251F2A" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="ButtonBase.IsPressed" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.98" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                    <DoubleAnimation Storyboard.TargetName="Root"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseStandard}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+          </Border>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+    <Setter Property="Background" Value="Transparent"/>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+      </Trigger>
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource AccentDarkBrush}"/>
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
   <!-- 8.2 OptionListItem：长列表选项（实时目录 / 分类 / 传送点 / 岛屿 / 成员）。
@@ -1949,7 +1284,7 @@
                               HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}"
                               VerticalAlignment="Center">
               <TextElement.Foreground>
-                <SolidColorBrush Color="#251F2A" />
+                <SolidColorBrush Color="#13233D" />
               </TextElement.Foreground>
             </ContentPresenter>
           </Grid>
@@ -1983,7 +1318,7 @@
                                      To="1" Duration="{StaticResource MotionExpand}" EasingFunction="{StaticResource EaseSwitch}" />
                     <ColorAnimation Storyboard.TargetName="Content"
                                     Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                    To="#32525E" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
+                                    To="#084FAD" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
                   </Storyboard>
                 </BeginStoryboard>
               </Trigger.EnterActions>
@@ -1997,7 +1332,7 @@
                                      To="0" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
                     <ColorAnimation Storyboard.TargetName="Content"
                                     Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                    To="#251F2A" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
+                                    To="#13233D" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
                   </Storyboard>
                 </BeginStoryboard>
               </Trigger.ExitActions>
@@ -2083,7 +1418,7 @@
             <ContentPresenter Name="Content" Margin="{TemplateBinding Control.Padding}"
                               HorizontalAlignment="Center" VerticalAlignment="Center">
               <TextElement.Foreground>
-                <SolidColorBrush Color="#251F2A" />
+                <SolidColorBrush Color="#13233D" />
               </TextElement.Foreground>
             </ContentPresenter>
           </Grid>
@@ -2132,7 +1467,7 @@
                                      To="0" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
                     <ColorAnimation Storyboard.TargetName="Content"
                                     Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                    To="#251F2A" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
+                                    To="#13233D" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
                   </Storyboard>
                 </BeginStoryboard>
               </Trigger.ExitActions>
@@ -2210,85 +1545,17 @@
        9. 卡片与标签
        ======================================================================= -->
 
-  <!-- 9.1 FeatureCardStyle：玻璃磨砂卡片。
-       层级圆角 18（RadiusCard），静态渐变玻璃面 GlassCardBrush（比导航层更实，
-       保证长说明文字可读），细边缘高光 GlassEdgeBrush，阴影换成更淡更宽的 GlassShadowSoft。
-       悬停只换投影 + 1px 抬升；不动 BorderBrush，避免与 MainWindow 里基于 RiskLabel 的
-       DataTrigger（危险卡片 #E8A6AE 边线）互相覆盖。
-       MinHeight 保留 132，但要说明它并不是卡片高度的决定因素：普通功能卡的实际高度由内容
-       撑出（状态行含 32px 高的开关，内容约 129px）+ 上下内边距 + 下外边距。实测把 MinHeight
-       清零甚至设成 1，卡片高度不变，所以 MinHeight 只是兜底，不是密度旋钮。 -->
-  <Style x:Key="FeatureCardStyle" TargetType="{x:Type Border}">
-    <Setter Property="Background" Value="{DynamicResource GlassCardBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeHBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Border.CornerRadius" Value="{StaticResource RadiusCard}" />
-    <Setter Property="Border.Padding" Value="16,12" />
-    <Setter Property="Margin" Value="0,0,12,12" />
-    <Setter Property="MinHeight" Value="132" />
-    <Setter Property="UIElement.Effect" Value="{DynamicResource GlassShadowSoft}" />
-    <Setter Property="SnapsToDevicePixels" Value="True" />
-    <!-- 抬升用的可动画变换不再由 Style Setter 提供：Style Setter 里的 Freezable 会被 Style.Seal()
-         冻结且被所有卡片共享，对它做 (UIElement.RenderTransform).(TranslateTransform.Y) 动画会抛
-         InvalidOperationException（"该对象已密封或已冻结"）。
-         改由 CardLiftTransform.Enable 附加行为给每张卡安装一份**独享**的 TranslateTransform(0,0)，
-         主题的悬停动画因此拿到合法、可写的目标（见 App/CardLiftTransform.cs）。
-         这里删掉 RenderTransform Setter 是安全的：卡片侧没有任何一处挂本地 RenderTransform，
-         行为回调会把 RenderTransform 从 null 补上 TranslateTransform。 -->
-    <Setter Property="app:CardLiftTransform.Enable" Value="True" />
-    <!-- 说明：Border 不是 Control，没有 Template，所以做不了 rim+inset 双层模板
-         （实测 MC4005）。理论更优的写法是给每张卡再包一层内层 Border 来画连续边缘高光，
-         但那要改 MainWindow 里 12 处卡片用法并嵌套全部内容，改动面与收益不成比例。
-         复核了 6 倍放大的实际转角（verification/polish/corner-card-topleft.png）：
-         18px 圆角 + 1px 描边下上缘高光沿弧线是连续的，没有出现研究与探针里那种"脱节"。
-         因此这里保持单层 Border，改为把描边对比提上去，让边缘高光在各个方向都读得出来。 -->
+  <Style x:Key="FeatureCardStyle" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource GlassCardBrush}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
+    <Setter Property="Padding" Value="18,15"/>
+    <Setter Property="Margin" Value="0,0,12,12"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
     <Style.Triggers>
-      <!-- 悬停：投影仍是静态替换（Effect 是共享 Freezable，动画它本身就会抛冻结异常）。
-           阴影变化保持瞬时是已记录的取舍 —— 平滑的位移现在承担了交互反馈。
-           抬升改为真正的动画：目标 (UIElement.RenderTransform).(TranslateTransform.Y) 由上面的
-           CardLiftTransform.Enable 附加行为为每张卡单独安装 TranslateTransform，路径因此可解析。
-           绝不能用 Setter 去替换 RenderTransform —— 那会让正在运行的动画失去目标，平滑位移退化成跳变
-           （与 FeatureSwitch 里记录的是同一条规则）。 -->
-      <Trigger Property="UIElement.IsMouseOver" Value="True">
-        <Setter Property="UIElement.Effect" Value="{DynamicResource GlassShadowRaised}" />
-        <Trigger.EnterActions>
-          <BeginStoryboard>
-            <Storyboard>
-              <!-- 默认 FillBehavior（HoldEnd）：悬停期间保持抬升。 -->
-              <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                               To="-2" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseStandard}" />
-            </Storyboard>
-          </BeginStoryboard>
-        </Trigger.EnterActions>
-        <Trigger.ExitActions>
-          <BeginStoryboard>
-            <Storyboard>
-              <!-- 退出用 FillBehavior="Stop" 释放时钟，Y 回到基础值 0；基础值正是退出目标，故无视觉跳变
-                   （与 PageFadeIn 的处理一致）。 -->
-              <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                               To="0" FillBehavior="Stop" Duration="{StaticResource MotionHover}" EasingFunction="{StaticResource EaseStandard}" />
-            </Storyboard>
-          </BeginStoryboard>
-        </Trigger.ExitActions>
-      </Trigger>
-      <Trigger Property="UIElement.IsEnabled" Value="False">
-        <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-        <Trigger.EnterActions>
-          <BeginStoryboard>
-            <Storyboard>
-              <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                               To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-            </Storyboard>
-          </BeginStoryboard>
-        </Trigger.EnterActions>
-        <Trigger.ExitActions>
-          <BeginStoryboard>
-            <Storyboard>
-              <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                               To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-            </Storyboard>
-          </BeginStoryboard>
-        </Trigger.ExitActions>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="BorderBrush" Value="{StaticResource AccentEdgeBrush}"/>
       </Trigger>
     </Style.Triggers>
   </Style>
@@ -2302,187 +1569,49 @@
     <Setter Property="SnapsToDevicePixels" Value="True" />
   </Style>
 
-  <!-- =======================================================================
-       10. FeatureSwitch（68×32，可动效开关）
-         · 轨道：椭圆（CornerRadius 16）；关 #E2E7E9、开 AccentBrush，220ms 颜色过渡
-           —— 用两层轨道叠层 + Opacity 动画实现（见文件头说明：主题画刷会被冻结，
-              对它们做 Color 动画会抛 InvalidOperationException）。
-         · 白色圆形滑块：TranslateTransform.X 0 → 36 位移动画（EaseSwitch 回弹，220ms），
-           不再用 HorizontalAlignment/Margin 触发器瞬间跳变。
-         · 开/关 文字：两个 TextBlock 交叉淡入淡出（Opacity + ScaleTransform）。
-         · 悬停：轨道轻微提亮（白色 Sheen 层 0.10）；禁用：整体 Opacity 0.42。
-       ======================================================================= -->
-  <Style x:Key="FeatureSwitch" TargetType="{x:Type ToggleButton}">
-    <Setter Property="Width" Value="68" />
-    <Setter Property="Height" Value="32" />
-    <Setter Property="Background" Value="#E2E7E9" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="FrameworkElement.Cursor" Value="Hand" />
-    <Setter Property="FrameworkElement.FocusVisualStyle" Value="{StaticResource FocusRingPill}" />
-    <Setter Property="SnapsToDevicePixels" Value="True" />
+  <Style x:Key="FeatureSwitch" TargetType="ToggleButton">
+    <Setter Property="Width" Value="64"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingPill}"/>
     <Setter Property="Template">
       <Setter.Value>
-        <ControlTemplate TargetType="{x:Type ToggleButton}">
-          <!-- 可动画的轨道画笔：模板私有资源，避免直接动画主题画刷（冻结） -->
-          <ControlTemplate.Resources>
-            <SolidColorBrush x:Key="SwitchTrackOff" Color="#E2E7E9" />
-            <SolidColorBrush x:Key="SwitchTrackOn" Color="#466E7D" />
-          </ControlTemplate.Resources>
-          <Grid Name="Root" Width="68" Height="32" Background="Transparent">
-            <Border Name="Track" Background="{StaticResource SwitchTrackOff}" CornerRadius="{StaticResource RadiusChip}" />
-            <Border Name="TrackOn" Background="{StaticResource SwitchTrackOn}" CornerRadius="{StaticResource RadiusChip}" Opacity="0" />
-            <Border Name="Sheen" Background="#FFFFFF" CornerRadius="{StaticResource RadiusChip}" Opacity="0" IsHitTestVisible="False" />
-            <TextBlock Name="OffLabel" Text="关" Foreground="#6F787C" FontSize="10" FontWeight="SemiBold"
-                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
-                       RenderTransformOrigin="0.5,0.5">
-              <UIElement.RenderTransform>
-                <ScaleTransform ScaleX="1" ScaleY="1" />
-              </UIElement.RenderTransform>
-            </TextBlock>
-            <TextBlock Name="OnLabel" Text="开" Foreground="#FFFFFFFF" FontSize="10" FontWeight="SemiBold"
-                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0"
-                       Opacity="0" RenderTransformOrigin="0.5,0.5">
-              <UIElement.RenderTransform>
-                <ScaleTransform ScaleX="0.86" ScaleY="0.86" />
-              </UIElement.RenderTransform>
-            </TextBlock>
-            <Ellipse Name="Thumb" Width="24" Height="24" Fill="#FFFFFFFF"
-                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0">
-              <UIElement.RenderTransform>
-                <TranslateTransform X="0" />
-              </UIElement.RenderTransform>
-              <UIElement.Effect>
-                <DropShadowEffect Color="#1B333B" BlurRadius="6" ShadowDepth="1" Opacity="0.2" />
-              </UIElement.Effect>
-            </Ellipse>
-          </Grid>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border Name="Track" Background="#DAE4F0" CornerRadius="16">
+            <Grid>
+              <TextBlock Name="Label" Margin="11,0" HorizontalAlignment="Right" VerticalAlignment="Center" Text="关"
+                         Foreground="#405975" FontWeight="SemiBold" FontSize="11"/>
+              <Ellipse Name="Thumb" Width="24" Height="24" Margin="4" HorizontalAlignment="Left" Fill="White">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+              </Ellipse>
+            </Grid>
+          </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="ToggleButton.IsChecked" Value="True">
-              <!-- 静态兜底：初始即勾选时也正确（不依赖加载期动画）。
-                   注意：这里只对值类型属性（Opacity）做静态兜底，绝不能用 Setter 去替换
-                   RenderTransform 这类 Freezable —— 替换实例会让正在运行的动画失去目标，
-                   滑块位移动画会退化成瞬间跳变。透明度与位移的一致性由动画本身保证。 -->
-              <Setter TargetName="TrackOn" Property="UIElement.Opacity" Value="1" />
-              <Setter TargetName="OnLabel" Property="UIElement.Opacity" Value="1" />
-              <Setter TargetName="OffLabel" Property="UIElement.Opacity" Value="0" />
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="TrackOn" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Thumb"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-                                     To="36" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}" />
-                    <DoubleAnimation Storyboard.TargetName="OffLabel" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OffLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.86" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OffLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.86" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OnLabel" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OnLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}" />
-                    <DoubleAnimation Storyboard.TargetName="OnLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="TrackOn" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="Thumb"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-                                     To="0" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}" />
-                    <DoubleAnimation Storyboard.TargetName="OnLabel" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OnLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="0.86" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OnLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="0.86" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OffLabel" Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionRelease}" EasingFunction="{StaticResource EaseSoft}" />
-                    <DoubleAnimation Storyboard.TargetName="OffLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     To="1" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}" />
-                    <DoubleAnimation Storyboard.TargetName="OffLabel"
-                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     To="1" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}"/>
+              <Setter TargetName="Label" Property="Text" Value="开"/>
+              <Setter TargetName="Label" Property="HorizontalAlignment" Value="Left"/>
+              <Setter TargetName="Label" Property="Foreground" Value="White"/>
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                 To="32" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}"/>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                 To="0" Duration="{StaticResource MotionSwitch}" EasingFunction="{StaticResource EaseSwitch}"/>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
             </Trigger>
-            <Trigger Property="UIElement.IsMouseOver" Value="True">
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Sheen" Storyboard.TargetProperty="Opacity"
-                                     To="0.10" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="Sheen" Storyboard.TargetProperty="Opacity"
-                                     To="0" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Thumb" Property="Stroke" Value="{StaticResource AccentLineBrush}"/>
             </Trigger>
-            <Trigger Property="UIElement.IsEnabled" Value="False">
-              <Setter Property="UIElement.Opacity" Value="{StaticResource DisabledOpacity}" />
-              <!-- 静态 Setter 兜底初始状态；过渡用 Opacity 动画（值类型，永不冻结）。
-                   目标不写 TargetName，默认就是模板父级（控件自身）。 -->
-              <Trigger.EnterActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="{StaticResource DisabledOpacity}" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                     To="1" Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}" FillBehavior="Stop" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.ExitActions>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Thumb" Property="Fill" Value="{StaticResource AccentSoftBrush}"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Cursor" Value="Arrow"/>
+              <Setter TargetName="Track" Property="Opacity" Value="0.68"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
-
-  <!-- =======================================================================
-       11. 页面切换动效（供 MainWindow 内容区触发）
-       注意：目标元素的 RenderTransform 必须是 TranslateTransform，
-       否则第二个动画的属性路径无法解析（建议 <TranslateTransform Y="0"/>）。
-
-       这里默认的 FillBehavior=HoldEnd 会把动画时钟长期挂在 Opacity / TranslateTransform.Y 上，
-       让内容区在动画结束后依然保持 HasAnimatedProperties=true。因为两条动画的终值 1 / 0
-       恰好等于元素的静态基线值（Opacity 默认 1、TranslateTransform Y="0"），所以可以安全地
-       把填充行为关掉，让时钟在结束帧自行释放，而不会产生任何视觉跳变。
-       FillBehavior 需要逐条设在 DoubleAnimation 上：只设在 Storyboard 上不会下沉到子时间线。
-       ======================================================================= -->
-  <Storyboard x:Key="PageFadeIn">
-    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                     From="0.72" To="1" FillBehavior="Stop"
-                     Duration="{StaticResource MotionPage}" EasingFunction="{StaticResource EaseEnter}" />
-    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                     From="6" To="0" FillBehavior="Stop"
-                     Duration="{StaticResource MotionPage}" EasingFunction="{StaticResource EaseEnter}" />
-  </Storyboard>
-
 </ResourceDictionary>

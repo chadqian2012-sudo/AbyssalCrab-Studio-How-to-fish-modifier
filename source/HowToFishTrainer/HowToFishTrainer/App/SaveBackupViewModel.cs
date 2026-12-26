@@ -77,12 +77,15 @@ public abstract class SaveBackupViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException) { BackupStatus = "备份列表读取失败 · " + e.Message; Changed(nameof(BackupStatus)); }
         finally { Busy = false; }
     }
-    public async Task RestoreSelectedAsync()
+    public async Task RestoreSelectedAsync(Func<SaveBackupEntry, string, bool> confirm)
     {
-        if (!CanEdit || SelectedBackup == null || !_fileStorage || string.IsNullOrWhiteSpace(SaveRoot)) return;
-        string root = SaveRoot; var selected = SelectedBackup; _backupContext++; Busy = true;
+        if (!CanEdit || SelectedBackup is not { } selected || !_fileStorage || string.IsNullOrWhiteSpace(SaveRoot)) return;
+        string root = SaveRoot;
+        Busy = true;
         try
         {
+            if (!confirm(selected, root)) return;
+            _backupContext++;
             var recovery = await Task.Run(() => _backup.Restore(selected, root));
             Backups.Insert(0, recovery); _backupSignature = null;
             BackupStatus = "恢复完成；当前存档已另存为「恢复前自动备份」。Steam 云同步若提示冲突，请核对本地存档时间。";

@@ -1,11 +1,10 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:HowToFishTrainer.App" xmlns:core="clr-namespace:HowToFishTrainer.Core;assembly=HowToFishTrainer.Core" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" x:Class="HowToFishTrainer.App.MainWindow" Title="{x:Static app:ProductIdentity.ProductName}" Icon="Assets/Brand/abyssalcrab-app-icon.png" Width="1460" Height="900" MinWidth="1180" MinHeight="720" WindowStartupLocation="CenterScreen" WindowStyle="None" Background="{StaticResource BgBrush}" FontFamily="Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:HowToFishTrainer.App" xmlns:core="clr-namespace:HowToFishTrainer.Core;assembly=HowToFishTrainer.Core" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" x:Class="HowToFishTrainer.App.MainWindow" Title="{x:Static app:ProductIdentity.ProductName}" Icon="Assets/Brand/abyssalcrab-app-icon.png" Width="1460" Height="900" MinWidth="1180" MinHeight="720" WindowStartupLocation="CenterScreen" WindowStyle="None" Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}" FontFamily="Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="7" CornerRadius="{StaticResource RadiusWindow}" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
   </shell:WindowChrome.WindowChrome>
   <FrameworkElement.Resources>
     <ResourceDictionary>
-      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/HowToFishTrainer;component/HowToFishTrainer/App/FeatureTemplates.xaml"/></ResourceDictionary.MergedDictionaries>
       <!-- 内容裁剪跟随当前内容层宽高；每次转换产生独享几何，四角均参与裁剪。
            最大化时仍由下面的触发器取消裁剪，恢复窗口后绑定自动接回。 -->
       <app:WindowClipConverter x:Key="WindowClipConverter"/>
@@ -126,77 +125,39 @@
   <Border Style="{StaticResource RoundedWindowContent}" Background="Transparent">
     <Grid>
       <Grid.RowDefinitions>
-        <RowDefinition Height="64"/>
+        <RowDefinition Height="68"/>
         <RowDefinition/>
-        <RowDefinition Height="38"/>
+        <RowDefinition Height="42"/>
       </Grid.RowDefinitions>
 
-      <!-- ===================================================================
-           玻璃底层（第 0 层）：独立于所有内容的背景画布。
-           整层 IsHitTestVisible=False，只是装饰，不参与命中，不会挡按钮/滚动条/文本选择。
-           两枚极低饱和光晕靠右上与左下摆放，避开正文所在的中部区域；正文另有实色料卡
-           （GlassCardBrush）压在上面，所以不吃可读性。
-           刻意不使用 AllowsTransparency，也不对整窗挂 BlurEffect —— 那会连文字一起糊。
-           =================================================================== -->
-      <Grid Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
-        <Ellipse Width="760" Height="620" HorizontalAlignment="Right" VerticalAlignment="Top"
-                 Margin="0,-260,-200,0" Fill="{DynamicResource GlassHaloAccentBrush}" />
-        <Ellipse Width="620" Height="520" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                 Margin="-180,0,0,-240" Fill="{DynamicResource GlassHaloWarmBrush}" />
-      </Grid>
-
-      <!-- 顶栏是"浮动工具层"：挂一层极淡的 GlassShadowChrome，让它明显压在导航带/内容之上，而不是与它们齐平。
-           但 DropShadowEffect 会把整棵子树烘到中间表面，使文字从 ClearType 亚像素抗锯齿降级为灰度抗锯齿。
-           所以把「材质 + 阴影」与「文字内容」拆成兄弟层：装饰层只承载 Background/Effect 且不参与命中，
-           内容层保持无 Effect，顶栏与导航带这两条最常读的文字行的清晰度得以保住。 -->
-      <Border Background="{DynamicResource GlassChromeBrush}" Effect="{DynamicResource GlassShadowChrome}" IsHitTestVisible="False"/>
-      <!-- 顶边镜面高光：贴着外壳顶内沿的 1px 光带（GlassSpecularBrush 是"面"不是描边）。
-           压在背景画布与工具层材质之上、顶栏内容之下；不参与命中，也不占布局高度。 -->
-      <Border Height="1" VerticalAlignment="Top" IsHitTestVisible="False"
-              Background="{DynamicResource GlassSpecularBrush}"/>
-      <!-- 失焦遮罩：位于顶栏内容之下，只柔化材质，不压暗任何文字/按钮。 -->
-      <Border Style="{StaticResource InactiveScrim}"/>
-      <!-- 内容层：透明底 + 底边线。整条顶栏仍可命中（透明背景可命中），
-           TitleBar_MouseLeftButtonDown 覆盖整行；装饰层 IsHitTestVisible=False 不会吞点击。 -->
-      <Border Background="Transparent" BorderBrush="{DynamicResource GlassEdgeChromeBrush}" BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+      <Border Background="{DynamicResource GlassChromeBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
         <Grid>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="290"/>
+            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0">
-              <Image Source="Assets/Brand/abyssalcrab-app-icon.png" Width="38" Height="38" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{x:Static app:ProductIdentity.ProductName}" FontSize="16" FontWeight="SemiBold"/>
-                <TextBlock Text="HOW TO FISH TRAINER" Style="{StaticResource Caption}" FontSize="9" Margin="0,2,0,0"/>
-              </StackPanel>
-            </StackPanel>
-          </Border>
-          <Grid Column="1" Margin="20,0,16,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="188"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center">
-              <!-- 页标题与副标题都允许省略，但必须带 ToolTip：交接文档 §14 要求
-                   「顶栏与页脚的详细状态允许省略 + Tooltip」。标题在窄窗口下是会被压的
-                   （1180 宽时只有约 278 DIP 可用），没有 ToolTip 就会出现读不全又看不到全文的情况。 -->
-              <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding PageTitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding PageTitle}"/>
-              <TextBlock Text="实时内存控制 · 结果由游戏内运行时确认" Style="{StaticResource Muted}" FontSize="10" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="实时内存控制 · 结果由游戏内运行时确认"/>
-            </StackPanel>
-            <Border Grid.Column="1" Background="{StaticResource SuccessSoftBrush}" BorderBrush="{StaticResource SuccessLineBrush}" BorderThickness="1" CornerRadius="14" Padding="11,5" Margin="10,0,0,0" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-              <StackPanel Orientation="Horizontal">
-                <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <TextBlock FontSize="11" MaxWidth="150" TextTrimming="CharacterEllipsis" Text="{Binding ConnectionStatus}" ToolTip="{Binding ConnectionStatus}"/>
-              </StackPanel>
-            </Border>
-            <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Style="{StaticResource Muted}" FontSize="10" VerticalAlignment="Center" Margin="14,0,0,0" Text="{Binding ModeStatus}" ToolTip="{Binding ModeStatus}"/>
-          </Grid>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,28,0">
+            <Image Source="Assets/Brand/abyssalcrab-app-icon.png" Width="36" Height="36" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="{x:Static app:ProductIdentity.ProductName}" Margin="12,0,0,0" FontSize="18"
+                       FontFamily="Segoe UI Variable Display, Segoe UI" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+          <Button x:Name="GlobalSearchButton" Grid.Column="1" Click="Search_Click" Height="38" MaxWidth="460" Padding="14,0"
+                  Background="{StaticResource AccentTintBrush}" BorderBrush="{StaticResource LineBrush}" Margin="0,0,24,0"
+                  ToolTip="全局搜索 · Ctrl + F" AutomationProperties.Name="全局搜索" HorizontalContentAlignment="Stretch">
+            <DockPanel LastChildFill="True">
+              <Path Stroke="{StaticResource MutedBrush}" StrokeThickness="1.6" StrokeEndLineCap="Round" Margin="0,0,10,0" VerticalAlignment="Center"
+                    Data="M 13,7 A 6,6 0 1 1 1,7 A 6,6 0 1 1 13,7 M 11.5,11.5 L 16.5,16.5"/>
+              <Border DockPanel.Dock="Right" Background="{StaticResource FieldBrush}" BorderBrush="{StaticResource LineBrush}"
+                      CornerRadius="5" BorderThickness="1" Padding="6,2" VerticalAlignment="Center" Margin="16,0,0,0">
+                <TextBlock Text="Ctrl + F" FontSize="11" FontFamily="Segoe UI" Style="{StaticResource Muted}"/>
+              </Border>
+              <TextBlock Text="搜索功能或关键词" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Button>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Button x:Name="GlobalSearchButton" Content="搜索" Click="Search_Click" Style="{StaticResource GhostButton}" Padding="10,5" Margin="0,0,6,0" ToolTip="全局搜索 · Ctrl + F" AutomationProperties.Name="全局搜索"/>
+            <TextBlock Text="{Binding ConnectionStatus}" ToolTip="{Binding ConnectionStatus}" Style="{StaticResource Muted}" FontSize="12"
+                       MaxWidth="165" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,0,22,0" VerticalAlignment="Center"/>
             <ToggleButton Content="音效" Style="{StaticResource ToolbarSoundToggle}" ToolTip="基础开关成功开启提示音" Margin="0,0,8,0" IsChecked="{Binding SoundEnabled}"/>
             <!-- 材质强度：纯外观设置，三档切换后立即整站生效并持久化到独立的 ui-appearance.json。
                  默认「着色玻璃」（交接文档 §7.3 要求偏可读）；低渲染能力时会被自动压到实色档。
@@ -219,27 +180,20 @@
       <app:FeatureSearchBox x:Name="SearchArea" Grid.Row="1" Panel.ZIndex="2" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Stretch" MaxWidth="620" MaxHeight="320" Margin="12,5"/>
       <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="18,0">
         <Grid>
-          <!-- 左段用 * 列 + 省略号：原来左段是 HorizontalAlignment 为默认（撑满整行）的
-               StackPanel，而 ModeStatus 既没有 TextTrimming 也没有 ToolTip，文案一长就会直接
-               压进右段的快捷键提示（右段是同一格里 Right 对齐，两者会重叠）。
-               改成「星号列 + Auto 列」后左段最多只能用到右段左边的空间，不会再重叠。 -->
-          <!-- 列宽策略：右段（紧急停用快捷键）是**安全关键**信息，交接文档 §7.2/§14 要求
-               「紧急停用入口不能过小」、关键提示不能被省略得看不懂，所以它拿 Auto 宽度、
-               永不截断；左段（模式状态）放 * 列，空间不足时由它省略，并且有完整 ToolTip。
-               背景：上一版是反过来的（左 * 右 Auto 但右段带 TextTrimming），实测右段仍被截掉
-               16 DIP —— 安全提示不该是第一个被牺牲的。 -->
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"/>
-            <TextBlock Style="{StaticResource Muted}" FontSize="10" TextTrimming="CharacterEllipsis"
-                       TextWrapping="NoWrap" Text="{Binding ModeStatus}" ToolTip="{Binding ModeStatus}"/>
-          </StackPanel>
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Text="紧急停用全部持续功能：Ctrl + Shift + F12"
-                     Style="{StaticResource Muted}" FontSize="10"
-                     TextWrapping="NoWrap" VerticalAlignment="Center"/>
+          <TextBlock Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                     TextWrapping="NoWrap" Text="{Binding ModeStatus}" ToolTip="{Binding ModeStatus}"/>
+          <Button Grid.Column="1" Margin="16,0,0,0" Command="{Binding EmergencyDisableCommand}" Padding="10,4" Style="{StaticResource GhostButton}"
+                  AutomationProperties.Name="紧急停用全部持续功能" ToolTip="紧急停用全部持续功能">
+            <StackPanel Orientation="Horizontal">
+              <Path Stroke="{StaticResource DangerBrush}" StrokeThickness="1.4" VerticalAlignment="Center" Data="M 13,7 A 6,6 0 1 1 1,7 A 6,6 0 1 1 13,7 M 5,5 H 9 V 9 H 5 Z"/>
+              <TextBlock Text="紧急停用" Margin="8,0,12,0" Foreground="{StaticResource DangerBrush}" FontWeight="SemiBold"/>
+              <TextBlock Text="Ctrl + Shift + F12" FontFamily="Segoe UI" Style="{StaticResource Muted}"/>
+            </StackPanel>
+          </Button>
         </Grid>
       </Border>
     </Grid>

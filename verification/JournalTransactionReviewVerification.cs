@@ -96,6 +96,32 @@ static class JournalTransactionReviewVerification
             Check(restoreInterrupted && File.Exists(savePath) && File.ReadAllText(savePath) == World("original"),
                 "An interrupted restore from a forward-slash manifest puts the original account save back");
 
+            using (var vm = new FishingViewModel(Path.Combine(folder, "restore-confirmation"), saveRoot, () => false, false))
+            {
+                string approved = World(new string('a', 65537));
+                File.WriteAllText(savePath, approved);
+                Await(vm.CreateBackupAsync());
+                var chosen = vm.SelectedBackup!;
+                File.WriteAllText(savePath, World("newer"));
+                Await(vm.CreateBackupAsync());
+                var newer = vm.SelectedBackup!;
+                vm.SelectedBackup = chosen;
+                Await(vm.RestoreSelectedAsync((_, _) => false));
+                Check(!vm.Busy && vm.Backups.Count == 2 && File.ReadAllText(savePath) == World("newer"),
+                    "Cancelling a restore releases the editor without touching the save or creating a recovery backup");
+                vm.AutoBackup = true;
+                Await(vm.RestoreSelectedAsync((entry, root) =>
+                {
+                    Await(vm.TickAsync(DateTimeOffset.UtcNow));
+                    vm.SelectedBackup = newer;
+                    vm.SaveRoot = folder;
+                    return entry == chosen && root == saveRoot && vm.SaveRoot == saveRoot && vm.Busy;
+                }));
+                Check(!vm.Busy && vm.Backups.Count == 3 && File.ReadAllText(savePath) == approved &&
+                    File.ReadAllText(Path.Combine(vm.Backups[0].Directory, "data", "123", "World.txt")) == World("newer"),
+                    "A timer tick and selection change during confirmation cannot redirect a restore or its recovery copy");
+            }
+
             Check(ThreadPool.SetMinThreads(1, minIo) && ThreadPool.SetMaxThreads(1, maxIo), "Fixture can deterministically hold the only thread-pool worker");
             void PendingSignature(string name, Action<FishingViewModel, string> change, Action<FishingViewModel, string> verify)
             {

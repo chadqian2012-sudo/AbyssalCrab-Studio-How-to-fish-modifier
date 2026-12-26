@@ -2,8 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              PreviewKeyDown="Search_KeyDown">
-  <Border Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeChromeBrush}"
-          BorderThickness="1" CornerRadius="12" Padding="10">
+  <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AccentLineBrush}"
+          BorderThickness="1" CornerRadius="14" Padding="12,7">
     <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel>
@@ -14,7 +14,7 @@
                  AutomationProperties.Name="搜索修改功能" ToolTip="输入名称或关键词，按 Enter 打开设置"/>
       </DockPanel>
       <TextBlock Grid.Row="1" x:Name="SearchHint" Text="{Binding SearchHint}" Style="{StaticResource Muted}"
-                 Margin="2,4,0,2" FontSize="11" TextWrapping="Wrap"/>
+                 Margin="2,4,0,2" FontSize="12" TextWrapping="Wrap"/>
       <ListBox Grid.Row="2" x:Name="FeatureSearchResults" ItemsSource="{Binding SearchResults}"
                SelectedItem="{Binding SelectedSearchHit,Mode=TwoWay}" IsSynchronizedWithCurrentItem="False"
                HorizontalContentAlignment="Stretch" BorderThickness="0" Background="Transparent" Padding="0"
@@ -26,7 +26,7 @@
             <Button HorizontalContentAlignment="Stretch" Padding="8,4" Style="{StaticResource GhostButton}"
                     Click="OpenResult_Click" ToolTip="{Binding Description}" AutomationProperties.Name="打开功能设置">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding PageTitle}" Margin="8,0,0,0" Style="{StaticResource Muted}" VerticalAlignment="Center" FontSize="11"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding PageTitle}" Margin="8,0,0,0" Style="{StaticResource Muted}" VerticalAlignment="Center" FontSize="12"/>
                 <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
               </DockPanel>
             </Button>

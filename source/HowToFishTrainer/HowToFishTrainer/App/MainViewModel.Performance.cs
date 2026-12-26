@@ -55,7 +55,9 @@ public sealed partial class MainViewModel
         var matches = new List<(SearchHit Hit, int Rank)>();
         foreach (var entry in _searchIndex)
         {
-            if (!terms.All(term => entry.Text.Contains(term, comparison))) continue;
+            int i = 0;
+            while (i < terms.Length && entry.Text.Contains(terms[i], comparison)) i++;
+            if (i != terms.Length) continue;
             int rank = entry.Hit.Title.Equals(query, comparison) || entry.Hit.Id.Equals(query, StringComparison.OrdinalIgnoreCase) ? 0
                 : entry.Hit.Title.StartsWith(query, comparison) ? 1
                 : entry.Hit.Title.Contains(query, comparison) ? 2

@@ -45,7 +45,8 @@ sealed class OptionsStore : IUserPreferencesStore
     public string Json = "{}";
     public string? Warning => null;
     public TrainerUserPreferences Load() => TrainerUserPreferences.Parse(Json);
-    public void Save(TrainerUserPreferences p) => Json = p.ToJson();
+    public int Saves;
+    public void Save(TrainerUserPreferences p) { Json = p.ToJson(); Saves++; }
 }
 static class TargetOptionsVerification
 {
@@ -220,16 +221,22 @@ static class TargetOptionsVerification
         }
 
         {
-            var delayed=new OptionsRuntime();var paging=new MainViewModel(preferencesStore:new OptionsStore(),experiencePath:Path.Combine(args[0],"proof.json"));
+            var delayed=new OptionsRuntime();var proofStore=new OptionsStore();
+            var paging=new MainViewModel(preferencesStore:proofStore,experiencePath:Path.Combine(args[0],"proof.json"));
             paging.Connect(delayed,caps);Pump();var cardBefore=Magic(paging);cardBefore.Enabled=true;cardBefore.MagicTargetTeammates=true;
             delayed.PendingProof=new();var proof=paging.RefreshRuntimeProofsAsync();
             delayed.PendingMagic=new();cardBefore.MagicTargetTeammates=false;
             var data=JsonSerializer.SerializeToElement(new[]{new{featureId="combat.silent_aim",state="applied",reason="old proof"}});
-            delayed.PendingProof.SetResult(new RuntimeCommandResult(true,"old proof",data,data,false));delayed.PendingProof=null;Pump();
+            delayed.PendingProof.SetResult(new RuntimeCommandResult(true,"old proof",data,data,false));Pump();
             paging.SelectedPage=paging.Pages.First(p=>p!=paging.SelectedPage);var pendingCard=Magic(paging);
             Check(proof.IsCompleted&&pendingCard.IsBusy&&!pendingCard.CanInteract,"A proof reply cannot finish a pending teammate operation after rebuilding");
             delayed.PendingMagic.SetResult(new RuntimeCommandResult(true,"applied",null,null,false));delayed.PendingMagic=null;Pump();
             Check(!pendingCard.IsBusy&&!pendingCard.MagicTargetTeammates&&pendingCard.CanInteract,"Only the actual operation reply releases the new card");
+            paging.FlushPreferences();int saves=proofStore.Saves, notices=0;
+            pendingCard.PropertyChanged+=(_,e)=>{ if(e.PropertyName==nameof(pendingCard.Status)) notices++; };
+            for(int i=0;i<3;i++) { paging.RefreshRuntimeProofsAsync().GetAwaiter().GetResult();paging.FlushPreferences(); }
+            Check(pendingCard.StateLabel=="已验证"&&notices==1&&proofStore.Saves==saves,
+                "A changed proof updates the card once and repeated proofs never save parameters");
             paging.CloseExperience();paging.ClosePreferences();
         }
 
@@ -254,7 +261,14 @@ static class TargetOptionsVerification
             var extraStore=new OptionsStore();var extraRuntime=new OptionsRuntime();
             var extra=new MainViewModel(preferencesStore:extraStore,experiencePath:Path.Combine(args[0],"r29-options.json"));
             var extraCard=Magic(extra);Check(!extraCard.MagicSplash&&!extraCard.MagicWide&&!extraCard.MagicLethal&&!extra.RustProjection&&!extra.RustSelection&&extra.EntityOverlayBackend==0,"r29 damage extensions default off and original C# remains default");
-            extraCard.MagicSplash=true;extraCard.MagicWide=true;extraCard.MagicLethal=true;extraCard.MagicSplashRadiusInput.Text="3.25";extraCard.MagicWidthRadiusInput.Text="0.75";
+            extra.FlushPreferences();
+            extraCard.MagicSplash=true;extra.FlushPreferences();
+            Check(extraStore.Load().Features["combat.silent_aim"].Boolean("splash")==true,"Splash alone schedules a save");
+            extraCard.MagicWide=true;extra.FlushPreferences();
+            Check(extraStore.Load().Features["combat.silent_aim"].Boolean("wide")==true,"Width alone schedules a save");
+            extraCard.MagicLethal=true;extra.FlushPreferences();
+            Check(extraStore.Load().Features["combat.silent_aim"].Boolean("lethal")==true,"Lethal alone schedules a save");
+            extraCard.MagicSplashRadiusInput.Text="3.25";extraCard.MagicWidthRadiusInput.Text="0.75";
             extra.EntityOverlayBackend=1;extra.RustProjection=true;extra.ClosePreferences();
             var loaded=new MainViewModel(preferencesStore:extraStore,experiencePath:Path.Combine(args[0],"r29-loaded.json"));var loadedCard=Magic(loaded);
             Check(loadedCard.MagicSplash&&loadedCard.MagicWide&&loadedCard.MagicLethal&&loadedCard.MagicSplashRadiusInput.Value==3.25&&loadedCard.MagicWidthRadiusInput.Value==.75&&loaded.RustProjection&&!loaded.RustSelection&&loaded.EntityOverlayBackend==1,"r29 options and decimal radii survive restart");

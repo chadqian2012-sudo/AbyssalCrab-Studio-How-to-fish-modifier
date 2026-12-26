@@ -6,10 +6,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using HowToFishTrainer.App.Licensing;
@@ -19,7 +17,7 @@ using Forms = System.Windows.Forms;
 
 namespace HowToFishTrainer.App;
 
-public partial class MainWindow : Window, IComponentConnector
+public partial class MainWindow : Window
 {
 	private readonly ILicenseClient _license;
 
@@ -67,7 +65,7 @@ public partial class MainWindow : Window, IComponentConnector
         : this(license, ownsLicense: false, preferencesStore) { }
 
     internal static IUserPreferencesStore? CreatePreferencesStore() =>
-        Environment.GetCommandLineArgs().Contains("--ui-preview", StringComparer.OrdinalIgnoreCase) ? null :
+        ProductIdentity.IsPreview ? null :
         new FileUserPreferencesStore(Path.Combine(ProductIdentity.AppDataDirectory, "user-preferences.json"));
 
 	private MainWindow(ILicenseClient license, bool ownsLicense, IUserPreferencesStore? preferencesStore)
@@ -89,7 +87,7 @@ public partial class MainWindow : Window, IComponentConnector
         // Configure a stopped timer so preview/tests cannot claim a running game's bridge.
         _timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += PollGame;
-		if (!Environment.GetCommandLineArgs().Contains("--ui-preview", StringComparer.OrdinalIgnoreCase))
+		if (!ProductIdentity.IsPreview)
 		{
 			_timer.Start();
 		}
@@ -105,7 +103,7 @@ public partial class MainWindow : Window, IComponentConnector
 
     private void InitializeTray()
     {
-        if (Environment.GetCommandLineArgs().Contains("--ui-preview", StringComparer.OrdinalIgnoreCase)) return;
+        if (ProductIdentity.IsPreview) return;
         _trayMenu = new Forms.ContextMenuStrip();
         _trayMenu.Items.Add("显示主窗口", null, (_, _) => RestoreFromTray());
         _trayMenu.Items.Add(new Forms.ToolStripSeparator());
@@ -338,20 +336,20 @@ public partial class MainWindow : Window, IComponentConnector
 	protected override void OnSourceInitialized(EventArgs e)
 	{
 		base.OnSourceInitialized(e);
+		Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(SyncMaterialMenu));
+		if (ProductIdentity.IsPreview) return;
 		InitializeTray();
 		nint handle = new WindowInteropHelper(this).Handle;
 		HwndSource.FromHwnd(handle)?.AddHook(WindowHook);
-		if (!NativeHotkeys.RegisterHotKey(handle, 4740166, 6u, 123u))
+		if (!NativeHotkeys.RegisterHotKey(handle, EmergencyHotkeyId, 6u, 123u))
 		{
 			_viewModel.ModeStatus = "紧急停用快捷键 Ctrl+Shift+F12 注册失败";
 		}
-		// 材质菜单勾选状态要与启动时实际生效的档位一致。
-		Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(SyncMaterialMenu));
 	}
 
 	private nint WindowHook(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
 	{
-		if (message == 786 && wParam == 4740166)
+		if (message == 786 && wParam == EmergencyHotkeyId)
 		{
 			handled = true;
 			_ = _viewModel.EmergencyDisableAsync(_bridge);
@@ -559,36 +557,38 @@ public partial class MainWindow : Window, IComponentConnector
 			_licensedRuntime ??= new LicensedRuntimeClient(bridge, _sponsorGate);
 			_viewModel.Connect(_licensedRuntime, capabilitySet);
 		}
-		if (sceneChanged)
+		else if (sceneChanged)
 		{
+			// A full reconnect has already cleared the world and requested fresh catalogs.
 			_viewModel.ResetWorldContext();
-			_viewModel.RefreshCatalogAsync();
-			if (capabilitySet.CanExecute(Capability.HostWorld))
+			_ = _viewModel.RefreshCatalogAsync();
+			if (_viewModel.RoomMembersPage.CanManage) _ = _viewModel.RoomMembersPage.RefreshAsync();
+		}
+		if (sceneChanged && capabilitySet.CanExecute(Capability.HostWorld))
+	{
+			try
 			{
-				try
-				{
-					RuntimeCommandResult runtimeCommandResult = await bridge.ExecuteAsync(new FeatureCommand("fun.event.reset_world", JsonSerializer.SerializeToElement(new { }), Capability.HostWorld), CancellationToken.None);
+				RuntimeCommandResult runtimeCommandResult = await bridge.ExecuteAsync(new FeatureCommand("fun.event.reset_world", JsonSerializer.SerializeToElement(new { }), Capability.HostWorld), CancellationToken.None);
                     if (!IsCurrentBridge(bridge)) return;
-					if (!runtimeCommandResult.Succeeded)
+				if (!runtimeCommandResult.Succeeded)
+				{
+					_viewModel.PositionStatus = "世界切换清理失败 · " + runtimeCommandResult.Message;
+				}
+				else
+				{
+					JsonElement? applied = runtimeCommandResult.Applied;
+					if (applied.HasValue && applied.GetValueOrDefault().TryGetProperty("totalFunEntities", out var value) && value.TryGetInt32(out var value2) && value2 > 0)
 					{
-						_viewModel.PositionStatus = "世界切换清理失败 · " + runtimeCommandResult.Message;
-					}
-					else
-					{
-						JsonElement? applied = runtimeCommandResult.Applied;
-						if (applied.HasValue && applied.GetValueOrDefault().TryGetProperty("totalFunEntities", out var value) && value.TryGetInt32(out var value2) && value2 > 0)
-						{
-							_viewModel.PositionStatus = $"世界已切换；仍有 {value2} 个趣味实体未清理，请再次点击“清理全部趣味实体”";
-						}
+						_viewModel.PositionStatus = $"世界已切换；仍有 {value2} 个趣味实体未清理，请再次点击“清理全部趣味实体”";
 					}
 				}
-				catch (Exception ex)
-				{
-                    if (!IsCurrentBridge(bridge)) return;
-					_viewModel.PositionStatus = "世界切换清理失败 · " + ex.Message;
-				}
-				_viewModel.FunEventsPage.RefreshAvailabilityAsync();
 			}
+			catch (Exception ex)
+			{
+                    if (!IsCurrentBridge(bridge)) return;
+				_viewModel.PositionStatus = "世界切换清理失败 · " + ex.Message;
+			}
+			_ = _viewModel.FunEventsPage.RefreshAvailabilityAsync();
 		}
 		_lastSession = previous != null && !worldChanged ? snapshot.KeepKnownIdentity(previous) : snapshot;
 		MainViewModel viewModel = _viewModel;
@@ -612,112 +612,17 @@ public partial class MainWindow : Window, IComponentConnector
         _backupModel?.Dispose();
         CloseExperienceUi();
         _viewModel.ClosePreferences();
-		// 释放页面切换动画留在内容区上的动画时钟。
-		// 背景（研究探针实测）：Storyboard / 子时间线上的 FillBehavior="Stop" 只让属性值回到
-		// 基值，并不保证时钟被摘掉——动画结束后 HasAnimatedProperties 仍可能为 True。
-		// 官方推荐的做法是显式 BeginAnimation(prop, null)，这里在窗口关闭时对长寿命宿主执行，
-		// 避免窗口在关闭过程中仍被动画时钟持有。只动 UI 动画属性，不触及任何业务状态。
-		ReleaseContentHostAnimationClocks();
 		_crosshairOverlay.Dispose();
 		_timer.Stop();
 		_license.StatusChanged -= License_StatusChanged;
 		_sponsorGate.ActivationRequested -= SponsorGate_ActivationRequested;
-		NativeHotkeys.UnregisterHotKey(new WindowInteropHelper(this).Handle, 4740166);
+		if (!ProductIdentity.IsPreview) NativeHotkeys.UnregisterHotKey(new WindowInteropHelper(this).Handle, EmergencyHotkeyId);
 		ReleaseBridgeAsync(_bridge, AttachedProcessId).GetAwaiter().GetResult();
 		if (_ownsLicense)
 		{
 			_license.Dispose();
 		}
 		base.OnClosed(e);
-	}
-
-	// 供上面的关闭路径调用：把内容宿主上的 Opacity / TranslateTransform / ScaleTransform 动画，
-	// 以及 SolidColorBrush.Color 上的颜色动画，显式摘掉。
-	// 背景（研究探针 + 独立诊断实测）：Storyboard / 子时间线上的 FillBehavior="Stop" 只让属性值
-	// 回到基值，并不保证时钟被摘掉——动画结束后 HasAnimatedProperties 仍可能为 True。
-	// 官方推荐的做法是显式 BeginAnimation(prop, null)。这是长寿命宿主，所以在这里释放。
-	//
-	// 为什么整个循环包在 try/catch 里：独立诊断抓到一个只在关闭时出现的崩溃——
-	// "无法在 TranslateTransform 上激活 Y 属性，因为该对象已密封或已冻结"。
-	// 说明"已密封"与 IsFrozen 不是同一件事，属性检查覆盖不全；而窗口关闭路径
-	// 绝不能因为一次外观层清理而抛异常，所以以异常兜底为准，IsFrozen 只作为快速跳过。
-	private void ReleaseContentHostAnimationClocks()
-	{
-		try
-		{
-			foreach (FrameworkElement host in EnumerateVisualTree<FrameworkElement>(this))
-			{
-				if (host.HasAnimatedProperties)
-				{
-					host.BeginAnimation(OpacityProperty, null);
-				}
-				ReleaseTransformAnimationClocks(host.RenderTransform);
-				ReleaseBrushAnimationClocks(host);
-			}
-		}
-		catch (InvalidOperationException)
-		{
-			// 某个 Freezable 处于"已密封"状态，无法解绑动画。保留动画时钟不影响进程退出，
-			// 这里只是尽力释放，不能影响关闭流程。
-		}
-	}
-
-	// RenderTransform 可能是单个 Translate/Scale，也可能是 TransformGroup（例如浮动选中胶囊）。
-	// 只解绑动画属性，不写任何基值——基值在动画开始前已经写好，回落是安全的。
-	private static void ReleaseTransformAnimationClocks(Transform? transform)
-	{
-		switch (transform)
-		{
-			case TranslateTransform translate when !translate.IsFrozen && translate.HasAnimatedProperties:
-				translate.BeginAnimation(TranslateTransform.XProperty, null);
-				translate.BeginAnimation(TranslateTransform.YProperty, null);
-				break;
-			case ScaleTransform scale when !scale.IsFrozen && scale.HasAnimatedProperties:
-				scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-				scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-				break;
-			case TransformGroup group when !group.IsFrozen:
-				foreach (Transform child in group.Children)
-				{
-					ReleaseTransformAnimationClocks(child);
-				}
-				break;
-		}
-	}
-
-	// NavListItem 选中态会把 ContentPresenter 的 TextElement.Foreground 画刷做成 ColorAnimation
-	// （见 themes/theme.xaml）。这些 SolidColorBrush 是模板内联实例、未冻结，动画结束后同样可能
-	// 仍挂着时钟，一并摘掉；顺带覆盖常见的 Foreground/Background/BorderBrush 承载属性。
-	private static void ReleaseBrushAnimationClocks(DependencyObject host)
-	{
-		ReleaseBrushAnimationClock(host, System.Windows.Documents.TextElement.ForegroundProperty);
-		if (host is Control control)
-		{
-			ReleaseBrushAnimationClock(control, Control.ForegroundProperty);
-			ReleaseBrushAnimationClock(control, Control.BackgroundProperty);
-			ReleaseBrushAnimationClock(control, Control.BorderBrushProperty);
-		}
-		else if (host is Border border)
-		{
-			ReleaseBrushAnimationClock(border, Border.BackgroundProperty);
-			ReleaseBrushAnimationClock(border, Border.BorderBrushProperty);
-		}
-		else if (host is Panel panel)
-		{
-			ReleaseBrushAnimationClock(panel, Panel.BackgroundProperty);
-		}
-		else if (host is TextBlock textBlock)
-		{
-			ReleaseBrushAnimationClock(textBlock, TextBlock.ForegroundProperty);
-		}
-	}
-
-	private static void ReleaseBrushAnimationClock(DependencyObject owner, DependencyProperty brushProperty)
-	{
-		if (owner.GetValue(brushProperty) is SolidColorBrush brush && !brush.IsFrozen && brush.HasAnimatedProperties)
-		{
-			brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
-		}
 	}
 
 	internal static IEnumerable<T> EnumerateVisualTree<T>(DependencyObject root, bool visibleOnly = false) where T : DependencyObject

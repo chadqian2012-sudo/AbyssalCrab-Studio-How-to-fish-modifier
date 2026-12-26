@@ -323,7 +323,6 @@ public sealed partial class MainViewModel
         FunEventsPage.CleanupRequested+=()=>AutoRefill=false;
         AimAssist.PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(AimAssist.Enabled)){if(DiagnosticOnly&&AimAssist.Enabled)AimAssist.Enabled=false; OnPropertyChanged(nameof(ActiveFeaturesText));}};
         Crosshair.PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(Crosshair.Enabled))OnPropertyChanged(nameof(ActiveFeaturesText));};
-        foreach(var feature in AllFeatures)AttachExperience(feature);
     }
     private void AttachExperience(FeatureItemViewModel feature)
     {
@@ -380,7 +379,7 @@ public sealed partial class MainViewModel
                 MarkAllLocksDisabled("预设切换，已停用"); AimAssist.Disconnect(); RoomMembersPage.Disconnect();
                 if(runtime!=null)RoomMembersPage.Connect(runtime,_capabilities);
                 _restoringPreferences=true;
-                try{_parameterDrafts.Clear();_preferences=parameters;ApplyPreferences(parameters);}
+                try{_preferences=parameters;ApplyPreferences(parameters);}
                 finally{_restoringPreferences=false;}
             }
             finally { if(Current() && runtime!=null)AimAssist.Connect(runtime,_capabilities); }

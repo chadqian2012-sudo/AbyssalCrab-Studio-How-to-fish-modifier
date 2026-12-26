@@ -2,7 +2,6 @@
 using System;
 using System.ComponentModel;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Windows;
 
@@ -16,8 +15,7 @@ public partial class MainWindow
     private void OpenBackups()
     {
         if (_backupWindow != null) { _backupWindow.Show(); _backupWindow.Activate(); return; }
-        bool preview = Environment.GetCommandLineArgs().Contains("--ui-preview", StringComparer.OrdinalIgnoreCase);
-        _backupModel ??= _viewModel.CreateSaveBackups(preview ? null : ProductIdentity.AppDataDirectory);
+        _backupModel ??= _viewModel.CreateSaveBackups(ProductIdentity.IsPreview ? null : ProductIdentity.AppDataDirectory);
         var window = new Window
         {
             Title = "AbyssalCrab Studio · 存档备份与恢复", Owner = this, DataContext = _backupModel,
