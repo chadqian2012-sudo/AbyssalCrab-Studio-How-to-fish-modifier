@@ -565,7 +565,7 @@ public partial class MainWindow : Window
 			if (_viewModel.RoomMembersPage.CanManage) _ = _viewModel.RoomMembersPage.RefreshAsync();
 		}
 		if (sceneChanged && capabilitySet.CanExecute(Capability.HostWorld))
-	{
+		{
 			try
 			{
 				RuntimeCommandResult runtimeCommandResult = await bridge.ExecuteAsync(new FeatureCommand("fun.event.reset_world", JsonSerializer.SerializeToElement(new { }), Capability.HostWorld), CancellationToken.None);

@@ -499,7 +499,18 @@ public sealed partial class MainViewModel
             staged.Add(new(group,name,x,y,z));imported++;
             if(e.TryGetProperty("decoration",out var meta)&&meta.ValueKind==JsonValueKind.Object){var d=JsonSerializer.Deserialize<PointDecoration>(meta.GetRawText());if(d!=null&&d.Note?.Length<=500&&PointColors.Contains(d.Color)&&PointIcons.Contains(d.Icon))decorations.Add(d with{Group=group,Name=name});}
         }
-        _settings.Save(staged);foreach(var p in staged.Skip(staged.Count-imported))TeleportPoints.Add(p);_experience.Points=decorations;ScheduleExperienceSave();PointMetadataChanged();RefreshTeleportGroups();RefreshTeleportFilter();PositionStatus=$"已导入 {imported} 个新坐标，同名坐标保留原值";return imported;
+        if (imported > 0)
+        {
+            _settings.Save(staged);
+            foreach (var point in staged.Skip(staged.Count - imported)) TeleportPoints.Add(point);
+            _experience.Points = decorations;
+            ScheduleExperienceSave();
+            PointMetadataChanged();
+            RefreshTeleportGroups();
+            RefreshTeleportFilter();
+        }
+        PositionStatus = $"已导入 {imported} 个新坐标，同名坐标保留原值";
+        return imported;
     }
     private async Task RememberSafePositionAsync()
     {

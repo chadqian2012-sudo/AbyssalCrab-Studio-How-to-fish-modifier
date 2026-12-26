@@ -382,7 +382,10 @@ static class OverlayVerification
         vm.CurrentYInput.Text = "-";
         int changes = 0; bool onlyAdds = true;
         vm.TeleportPoints.CollectionChanged += (_, args) => { changes++; onlyAdds &= args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add; };
+        // The initial list is in memory only. Importing its own contents must not write anything.
+        var pointsFile = Path.Combine(Path.GetDirectoryName(path)!, "teleport-points.json");
         int imported = vm.ImportTeleportPoints(vm.ExportTeleportPoints()); Pump();
+        Check(!File.Exists(pointsFile), "An all-duplicate import never creates a points file");
         Check(imported == 0 && changes == 0 && ReferenceEquals(vm.SelectedTeleportPoint, point) && ReferenceEquals(list.SelectedItem, point)
             && ReferenceEquals(vm.SelectedOverlayPanel.Items.Single(), shortcut) && vm.CurrentYInput.Text == "-",
             "Duplicate teleport import preserves selection, existing shortcut objects and unfinished coordinate drafts without collection changes");
@@ -397,7 +400,7 @@ static class OverlayVerification
             && ReferenceEquals(vm.SelectedTeleportPoint, point) && ReferenceEquals(list.SelectedItem, point) && vm.CurrentYInput.Text == "-",
             "Mixed teleport import appends only the new point while preserving the existing point, shortcut, selection and draft");
         var restarted = new MainViewModel(new SilentToggleSound(), preferencesStore: store, experiencePath: path);
-        Check(restarted.TeleportPoints.Count == 2 && restarted.TeleportPoints.Select(p => (p.Group, p.Name, p.X, p.Y, p.Z))
+        Check(File.Exists(pointsFile) && restarted.TeleportPoints.Count == 2 && restarted.TeleportPoints.Select(p => (p.Group, p.Name, p.X, p.Y, p.Z))
             .SequenceEqual(vm.TeleportPoints.Select(p => (p.Group, p.Name, p.X, p.Y, p.Z))),
             "Merged teleport points persist with original duplicate coordinates and the new point's exact values");
         BindingOperations.ClearAllBindings(list); list.ItemsSource = null;
