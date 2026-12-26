@@ -306,7 +306,14 @@ static class OverlayUiVerification
         var open = (Button)window.FindName("GlobalSearchButton");
         var query = (TextBox)searchArea.FindName("FeatureSearch");
         var results = (ListBox)searchArea.FindName("FeatureSearchResults");
-        var linkedOverlay = (StatusWidget)type.GetField("_statusWidget", instance)!.GetValue(window)!;
+        var widgetField = type.GetField("_statusWidget", instance)!;
+        Check(widgetField.GetValue(window) == null, "Startup skips the disabled overlay window");
+        vm.WidgetVisible = true;
+        var linkedOverlay = (StatusWidget)widgetField.GetValue(window)!;
+        vm.WidgetVisible = false;
+        vm.WidgetVisible = true;
+        Check(ReferenceEquals(linkedOverlay, widgetField.GetValue(window)), "Re-enabling reuses the same overlay and search bindings");
+        vm.WidgetVisible = false;
         var linkedSearch = (FrameworkElement)linkedOverlay.FindName("SearchArea");
         var linkedQuery = (TextBox)linkedSearch.FindName("FeatureSearch");
         int beforeSearch = runtime.Calls.Count;

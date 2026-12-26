@@ -83,6 +83,7 @@ public static class UiAppearance
 		}
 
 		Strength = strength;
+		if (ProductIdentity.IsPreview) return;
 		try
 		{
 			Directory.CreateDirectory(ProductIdentity.AppDataDirectory);

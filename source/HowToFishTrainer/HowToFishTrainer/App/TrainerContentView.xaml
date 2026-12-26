@@ -1,17 +1,14 @@
 <UserControl x:Class="HowToFishTrainer.App.TrainerContentView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:HowToFishTrainer.App" xmlns:core="clr-namespace:HowToFishTrainer.Core;assembly=HowToFishTrainer.Core">
 <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/HowToFishTrainer;component/HowToFishTrainer/App/FeatureTemplates.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
       <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><!-- 装饰层：材质 + 阴影，不含任何文字（与顶栏同样的拆分理由，避免 DropShadowEffect 把导航项文字降级成灰度抗锯齿）。 --><Border Background="{DynamicResource GlassNavBrush}" Effect="{DynamicResource GlassShadowChrome}" IsHitTestVisible="False"/><!-- 内容层：透明底 + 底边线 + 内边距，承载导航项与胶囊。 --><Border Background="Transparent" BorderBrush="{DynamicResource GlassEdgeChromeBrush}" BorderThickness="0,0,0,1" Padding="8,6"><Grid><!-- 失焦遮罩：位于导航项与胶囊之下，只柔化导航带材质。 --><Border Style="{StaticResource InactiveScrim}"/><Canvas x:Name="NavCapsuleLayer" IsHitTestVisible="False" ClipToBounds="True">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Border Background="{DynamicResource GlassNavBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,0,20,10">
+          <Grid>
+          <Canvas x:Name="NavCapsuleLayer" IsHitTestVisible="False" ClipToBounds="True">
             <Canvas.Style><Style TargetType="Canvas"><Style.Triggers><DataTrigger Binding="{Binding CompactNavigation}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Canvas.Style>
             <!-- 选中胶囊由 TrainerContentView 按分类的实际位置定位。
                  选择时平滑移动，导航滚动时立即跟随；不参与命中。 -->
-            <Border x:Name="NavCapsule" Background="{DynamicResource GlassNavCapsuleBrush}"
-                    BorderBrush="{DynamicResource GlassEdgeChromeBrush}" BorderThickness="1"
-                    CornerRadius="14" Height="44" VerticalAlignment="Top"
-                    RenderTransformOrigin="0,0">
-              <!-- 位移用 TranslateTransform、到位收束用 ScaleTransform（缩放中心由代码按实测宽高设定，
-                   见 MoveNavCapsule）。两个变换都只作用于 RenderTransform，不动 Width/Height/Margin，
-                   所以不会触发长列表重排。 -->
+            <Border x:Name="NavCapsule" Background="{StaticResource AccentSoftBrush}" CornerRadius="10" VerticalAlignment="Top">
               <Border.RenderTransform>
                 <TransformGroup>
                   <ScaleTransform x:Name="NavScale" />
@@ -22,10 +19,10 @@
               <Border BorderBrush="{DynamicResource GlassEdgeVBrush}" BorderThickness="1"
                       CornerRadius="13" IsHitTestVisible="False"/>
             </Border>
-          </Canvas><ListBox Background="#00FFFFFF" BorderThickness="0" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" x:Name="TopCategories" MinHeight="48" VerticalAlignment="Top" Padding="0" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionChanged="TopCategories_SelectionChanged" ScrollViewer.ScrollChanged="TopCategories_ScrollChanged">
+          </Canvas><ListBox Background="#00FFFFFF" BorderThickness="0" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" x:Name="TopCategories" MinHeight="38" VerticalAlignment="Top" Padding="0" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionChanged="TopCategories_SelectionChanged" ScrollViewer.ScrollChanged="TopCategories_ScrollChanged">
               <ListBox.Style><Style TargetType="ListBox">
                 <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-                <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></Setter.Value></Setter>
+                <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></Setter.Value></Setter>
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType={x:Type app:TrainerContentView}}}" Value="True">
                     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
@@ -34,23 +31,18 @@
                   <DataTrigger Binding="{Binding CompactNavigation}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                 </Style.Triggers>
               </Style></ListBox.Style>
-              <ItemsControl.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource NavListItem}"><!-- 118px 是实测出来刚好放得下 4 个汉字的宽度，但在 1.5x DPI 的亚像素布局下余量为 0，11 个分类名会被 CharacterEllipsis 各截掉几个 DIP（独立验收矩阵实测最严重差 3.33 DIP）。这里加 6px 宽并以 AccentWashBrush 加粗 1px、外边距由 1 收成 0 把占位补回来，净增 2px 每项，11 项总宽仅 +22px，仍在一行阈值之内。 --><Setter Property="Padding" Value="13,10"/><Setter Property="Margin" Value="0,1"/><Setter Property="Width" Value="120"/></Style></ItemsControl.ItemContainerStyle><ItemsControl.ItemTemplate>
+              <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource NavListItem}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType={x:Type app:TrainerContentView}}}" Value="True">
+                      <Setter Property="Width" Value="104"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </ItemsControl.ItemContainerStyle>
+              <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="26"/>
-                      <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Width="26" Height="26" CornerRadius="7" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Glyph}"/>
-                    </Border>
-                    <!-- 分类名标签：显式 NoWrap + 省略号 + ToolTip。
-                         为什么需要这三件事（独立验收矩阵实测）：分类片是固定 120px，一旦分类名超过 4 个字，
-                         TextBlock 的 TextWrapping 默认行为会让 TextTrimming 失效 —— 注入 14 字名实测标签变成
-                         62×66 DIP（4 行）而分类片只有 120×46 DIP，既没有省略号也没有 ToolTip，文字直接画出片外。
-                         当前 11 个名字都是 4 个字所以不触发，但这是固定宽度下的必然隐患，先堵住。 -->
-                    <TextBlock Grid.Column="1" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" TextAlignment="Left" ToolTip="{Binding Title}"/>
-                  </Grid>
+                  <TextBlock FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" TextAlignment="Center" ToolTip="{Binding Title}"/>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ListBox>
@@ -59,67 +51,13 @@
             <Setter Property="Margin" Value="24,18,18,16"/>
             <Style.Triggers><DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType={x:Type app:TrainerContentView}}}" Value="True"><Setter Property="Margin" Value="12,12,6,10"/></DataTrigger></Style.Triggers>
           </Style></Grid.Style>
-          <!-- PageFadeIn 的第二个动画作用在 (UIElement.RenderTransform).(TranslateTransform.Y)，
-               所以这里必须显式挂一个 TranslateTransform，否则位移会静默失效（淡入仍生效）。
-               注意：不能把它换成 TransformGroup —— 那会让 theme.xaml 里那条 Y 路径失效；
-               额外加的"轻微缩放"因此放在下面的内层包装元素 PageScaleHost 上。 -->
-          <UIElement.RenderTransform>
-            <TranslateTransform Y="0"/>
-          </UIElement.RenderTransform>
-          <!-- 导航切换时内容区淡入 + 轻微上移：PageTitle 变化即触发 PageFadeIn（定义在 themes/theme.xaml）。
-               用 Tag + Binding.TargetUpdated 作为触发器，避免新增 ViewModel 属性。 -->
-          <Grid.Triggers>
-            <EventTrigger RoutedEvent="Binding.TargetUpdated">
-              <BeginStoryboard Storyboard="{StaticResource PageFadeIn}"/>
-            </EventTrigger>
-          </Grid.Triggers>
-          <Grid.Tag>
-            <Binding Path="PageTitle" NotifyOnTargetUpdated="True"/>
-          </Grid.Tag>
-          <!-- 内层包装：承载入场的轻微缩放（0.995→1），给页面切换加一点纵深。
-               缩放动画挂在自己的 Grid.Triggers 上、不带 TargetName（和 PageFadeIn 一样直接作用于宿主），
-               所以完全不需要动 theme.xaml 里 PageFadeIn 的那条 TranslateTransform.Y 路径。
-               行定义跟着搬到这里，子元素照旧用 Row 0/2。 -->
-          <Grid x:Name="PageScaleHost" RenderTransformOrigin="0.5,0.5">
-            <Grid.RenderTransform>
-              <ScaleTransform ScaleX="1" ScaleY="1"/>
-            </Grid.RenderTransform>
-            <Grid.Triggers>
-              <EventTrigger RoutedEvent="Binding.TargetUpdated">
-                <BeginStoryboard>
-                  <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                     From="0.995" To="1" FillBehavior="Stop"
-                                     Duration="{StaticResource MotionPage}" EasingFunction="{StaticResource EaseEnter}"/>
-                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                     From="0.995" To="1" FillBehavior="Stop"
-                                     Duration="{StaticResource MotionPage}" EasingFunction="{StaticResource EaseEnter}"/>
-                  </Storyboard>
-                </BeginStoryboard>
-              </EventTrigger>
-            </Grid.Triggers>
-            <Grid.Tag>
-              <Binding Path="PageTitle" NotifyOnTargetUpdated="True"/>
-            </Grid.Tag>
+          <Grid x:Name="PageScaleHost">
             <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
               <RowDefinition Height="Auto"/>
               <RowDefinition/>
             </Grid.RowDefinitions>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <!-- 顶栏已经显示当前分类，页头不再重复一行说明文字；把原有的运行时说明收到标题右侧，
-                 让卡片区多出约 22px 高度，同时保留这条语义信息。 -->
-            <TextBlock Style="{StaticResource H1}" Text="{Binding PageTitle}" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="即时写入内存 · 持续功能关闭时恢复原始状态" Style="{StaticResource Muted}"
-                       FontSize="10" VerticalAlignment="Bottom" Margin="12,0,0,4"
-                       TextTrimming="CharacterEllipsis" ToolTip="即时写入内存 · 持续功能关闭时恢复原始状态"/>
-          </Grid>
-          <app:ExperienceBar Grid.Row="1"/>
-          <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <app:ExperienceBar/>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <Grid x:Name="FeatureWorkspace" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" IsEnabled="{Binding CanEditParameters}">
             <Grid.Style><Style TargetType="Grid"><Style.Triggers>
               <DataTrigger Binding="{Binding IsCatalogPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
@@ -144,6 +82,8 @@
               </Grid>
             </Border>
             <Border Name="GeneratorWorkspace" Grid.Row="1" Margin="0,0,8,0" Visibility="{Binding IsCatalogPage, Converter={StaticResource BoolToVisibility}}">
+              <Control Focusable="False" IsTabStop="False">
+                <Control.Template><ControlTemplate TargetType="Control">
               <Grid DataContext="{Binding ActiveGenerator}">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="210"/>
@@ -285,8 +225,12 @@
                   </ScrollViewer>
                 </Border>
               </Grid>
+                </ControlTemplate></Control.Template>
+              </Control>
             </Border>
-            <Grid Row="1" Margin="0,0,8,0" Visibility="{Binding IsRoomMembersPage, Converter={StaticResource BoolToVisibility}}">
+            <Control Focusable="False" IsTabStop="False" Grid.Row="1" Visibility="{Binding IsRoomMembersPage, Converter={StaticResource BoolToVisibility}}">
+              <Control.Template><ControlTemplate TargetType="Control">
+            <Grid Margin="0,0,8,0">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition/>
@@ -582,7 +526,11 @@
                 </Grid>
               </Border>
             </Grid>
-            <Grid Row="1" Margin="0,0,8,0" Visibility="{Binding IsFunEventsPage, Converter={StaticResource BoolToVisibility}}">
+              </ControlTemplate></Control.Template>
+            </Control>
+            <Control Focusable="False" IsTabStop="False" Grid.Row="1" Visibility="{Binding IsFunEventsPage, Converter={StaticResource BoolToVisibility}}">
+              <Control.Template><ControlTemplate TargetType="Control">
+            <Grid Margin="0,0,8,0">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition/>
@@ -688,11 +636,15 @@
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="手动每次生成一波；自动补充可在上方停止，清理时同步停止补充。" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
-                  <Button Grid.Column="1" Content="fun · 一键清理全部趣味实体" Style="{StaticResource DangerButton}" Command="{Binding FunEventsPage.CleanupAllCommand}" IsEnabled="{Binding FunEventsPage.CanCleanup}"/>
+                  <Button Grid.Column="1" Content="一键清理全部趣味实体" Style="{StaticResource DangerButton}" Command="{Binding FunEventsPage.CleanupAllCommand}" IsEnabled="{Binding FunEventsPage.CanCleanup}"/>
                 </Grid>
               </Border>
             </Grid>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0" Visibility="{Binding IsEntertainmentPage, Converter={StaticResource BoolToVisibility}}">
+              </ControlTemplate></Control.Template>
+            </Control>
+            <Control Focusable="False" IsTabStop="False" Grid.Row="1" Visibility="{Binding IsEntertainmentPage, Converter={StaticResource BoolToVisibility}}">
+              <Control.Template><ControlTemplate TargetType="Control">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
               <StackPanel>
                 <Border AutomationProperties.AutomationId="fishing.skin_jackpot" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="16" Margin="0,0,0,12" BorderBrush="{StaticResource AccentLineBrush}">
                   <Grid DataContext="{Binding FunEventsPage.SlotMachine}">
@@ -845,6 +797,8 @@
                 </Border>
               </StackPanel>
             </ScrollViewer>
+              </ControlTemplate></Control.Template>
+            </Control>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
               <FrameworkElement.Style>
                 <Style TargetType="{x:Type ScrollViewer}">
@@ -871,9 +825,11 @@
                   <StackPanel><TextBlock Text="存档备份与恢复" Style="{StaticResource SectionTitle}"/><TextBlock Text="备份磁盘存档，校验后手动恢复；恢复前保留当前存档副本。" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12"/><Button Content="管理存档备份" Click="OpenSaveBackups_Click" HorizontalAlignment="Left"/></StackPanel>
                 </Border>
                 <Border AutomationProperties.AutomationId="combat.diagnostics" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,12" Visibility="{Binding IsCombatPage,Converter={StaticResource BoolToVisibility}}">
-                  <StackPanel><DockPanel><TextBlock Text="战斗诊断" FontSize="17" FontWeight="SemiBold"/><CheckBox DockPanel.Dock="Right" Content="仅观察诊断" IsChecked="{Binding DiagnosticOnly}" HorizontalAlignment="Right"/></DockPanel><TextBlock Text="{Binding CombatDiagnostics}" TextWrapping="Wrap" Margin="0,10,0,0" FontSize="11" Style="{StaticResource Muted}"/><TextBlock Text="观察模式暂停辅助瞄准与魔法子弹；取消后需手动开启。诊断只读取已发布的运行时状态。" TextWrapping="Wrap" Margin="0,7,0,0" FontSize="10" Style="{StaticResource Muted}"/></StackPanel>
+                  <StackPanel><DockPanel><TextBlock Text="战斗诊断" FontSize="17" FontWeight="SemiBold"/><CheckBox DockPanel.Dock="Right" Content="仅观察诊断" IsChecked="{Binding DiagnosticOnly}" HorizontalAlignment="Right"/></DockPanel><TextBlock Text="{Binding CombatDiagnostics}" TextWrapping="Wrap" Margin="0,10,0,0" FontSize="11" Style="{StaticResource Muted}"/><TextBlock Text="观察时暂停辅助瞄准和魔法子弹，结束后需手动开启。" TextWrapping="Wrap" Margin="0,7,0,0" FontSize="12" Style="{StaticResource Muted}"/></StackPanel>
                 </Border>
-                <Border Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,14" Visibility="{Binding IsTeleportPage, Converter={StaticResource BoolToVisibility}}">
+                <Control Focusable="False" IsTabStop="False" Visibility="{Binding IsTeleportPage, Converter={StaticResource BoolToVisibility}}">
+                  <Control.Template><ControlTemplate TargetType="Control">
+                <Border Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,14">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="280"/>
@@ -942,7 +898,12 @@
                     </StackPanel>
                   </Grid>
                 </Border>
-                <Border AutomationProperties.AutomationId="view.entity_overlay.configure" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,0,12" Visibility="{Binding IsCombatPage, Converter={StaticResource BoolToVisibility}}">
+                  </ControlTemplate></Control.Template>
+                </Control>
+                <Control Focusable="False" IsTabStop="False" Visibility="{Binding IsCombatPage, Converter={StaticResource BoolToVisibility}}">
+                  <Control.Template><ControlTemplate TargetType="Control">
+                <StackPanel>
+                <Border AutomationProperties.AutomationId="view.entity_overlay.configure" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,0,12">
                   <StackPanel>
                     <TextBlock Text="实体标注" FontSize="17" FontWeight="SemiBold"/>
                     <ComboBox ItemsSource="{Binding EntityOverlayBackends}" SelectedIndex="{Binding EntityOverlayBackend}" Margin="0,9,0,0" IsEnabled="{Binding CanEditParameters}"/>
@@ -950,7 +911,7 @@
                       <CheckBox Content="Rust 三维投影" IsChecked="{Binding RustProjection}" Margin="0,0,16,0"/>
                       <CheckBox Content="Rust 辅助瞄准筛选与排序" IsChecked="{Binding RustSelection}"/>
                     </WrapPanel>
-                    <TextBlock Text="取消对应勾选并应用，即切回 C#。重启游戏后需重新应用试验方式。" Style="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                    <TextBlock Text="取消勾选并应用即可切回 C#。重启游戏后需重新应用。" Style="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
                     <TextBlock Text="辅助瞄准或魔法子弹开启时显示；两者关闭后隐藏。所有可攻击活体和有效队友均显示，墙后可见；红框与骨骼随目标移动，角标标出实际锁定目标。按住右 Ctrl 临时隐藏实体标注，松开恢复。" Style="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
                     <Grid Margin="0,13,0,0">
                       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -964,7 +925,7 @@
                     <TextBlock Text="显示距离与两个功能的攻击距离独立。锁定队友选项在对应的瞄准功能内设置。" Style="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
                   </StackPanel>
                 </Border>
-                <Border AutomationProperties.AutomationId="view.crosshair" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,0,12" Visibility="{Binding IsCombatPage, Converter={StaticResource BoolToVisibility}}">
+                <Border AutomationProperties.AutomationId="view.crosshair" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,0,12">
                   <StackPanel DataContext="{Binding Crosshair}">
                     <Grid>
                       <Grid.ColumnDefinitions>
@@ -1002,7 +963,7 @@
                     <TextBlock Text="跟随本机枪口/视线方向投影，不预测散布与弹道下坠。支持第一、第三人称；只在游戏前台显示，不拦截鼠标。若独占全屏不可见，请使用无边框或窗口模式。" Style="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
                   </StackPanel>
                 </Border>
-                <Border AutomationProperties.AutomationId="combat.aim_assist" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,0,12" Visibility="{Binding IsCombatPage, Converter={StaticResource BoolToVisibility}}">
+                <Border AutomationProperties.AutomationId="combat.aim_assist" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,0,12">
                   <Grid DataContext="{Binding AimAssist}">
                     <Grid.RowDefinitions>
                       <RowDefinition Height="Auto"/>
@@ -1074,22 +1035,23 @@
                     </Grid>
                   </Grid>
                 </Border>
-                <ItemsControl ItemsSource="{Binding DisplayFeatures}" ItemTemplate="{StaticResource FeatureCardTemplate}">
+                </StackPanel>
+                  </ControlTemplate></Control.Template>
+                </Control>
+                <ItemsControl ItemsSource="{Binding DisplayFeatures}">
+                  <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                      <Setter Property="ContentTemplate" Value="{StaticResource FeatureCardTemplate}"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Content.IsStandardToggle, RelativeSource={RelativeSource Self}}" Value="True">
+                          <Setter Property="ContentTemplate" Value="{StaticResource SwitchCard}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ItemsControl.ItemContainerStyle>
                   <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <UniformGrid>
-                        <UniformGrid.Style><Style TargetType="UniformGrid">
-                          <Setter Property="Columns" Value="2"/>
-                          <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
-                            <Condition Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType={x:Type app:TrainerContentView}}}" Value="True"/>
-                            <Condition Binding="{Binding IsCombatPage}" Value="False"/>
-                            <Condition Binding="{Binding IsTeleportPage}" Value="False"/>
-                          </MultiDataTrigger.Conditions><Setter Property="Columns" Value="1"/></MultiDataTrigger></Style.Triggers>
-                        </Style></UniformGrid.Style>
-                      </UniformGrid>
-                    </ItemsPanelTemplate>
+                    <ItemsPanelTemplate><app:FeatureRows/></ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
-
                 </ItemsControl>
               </StackPanel>
             </ScrollViewer>

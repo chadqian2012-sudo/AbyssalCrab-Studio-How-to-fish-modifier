@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
 using HowToFishTrainer.Core;
@@ -13,6 +14,7 @@ public sealed partial class FeatureItemViewModel
     private Action<FeatureItemViewModel,ParameterValues>? _generated;
     private Func<string?>? _executionBlockReason;
     private string _catalogView = "全部目录";
+    private (string Search, string Kind, CompareInfo Culture, CatalogOption[] Results) _catalogFilter;
     private string? _selectedRecentSearch;
     public string? SelectedRecentSearch { get=>_selectedRecentSearch;set{_selectedRecentSearch=value;Changed();if(value!=null)SearchText=value;} }
     public string[] CatalogViews { get; } = { "全部目录", "收藏", "最近生成" };
@@ -50,32 +52,36 @@ public sealed partial class FeatureItemViewModel
     internal void RefreshExperienceAvailability() { Changed(nameof(CanInteract)); Changed(nameof(CanGenerate)); }
     private IReadOnlyList<CatalogOption> FilterCatalogOptions()
     {
-        // Per-read indexes avoid stale results when shared bookmarks change in another page.
-        string query = SearchText.Trim();
+        if (Options.Count == 0) return Options;
+        bool ordinary = CatalogView == "全部目录";
+        var culture = CultureInfo.CurrentCulture.CompareInfo;
         string kind = SelectedKind;
-        HashSet<int>? members = null;
+        if (ordinary && _catalogFilter.Search == SearchText && _catalogFilter.Kind == kind &&
+            ReferenceEquals(_catalogFilter.Culture, culture)) return _catalogFilter.Results;
+        string query = SearchText.Trim();
+        if (ordinary && query.Length == 0 && kind == "全部") return Options;
+
+        // Both generators edit the same bookmark lists. Never reuse a previous bookmark selection.
         Dictionary<int, int>? order = null;
-        if (CatalogView == "收藏" || CatalogView == "最近生成")
+        if (!ordinary)
         {
-            members = new HashSet<int>();
             var entries = CatalogView == "收藏" ? _experience?.Favorites : _experience?.Recent;
-            if (CatalogView == "最近生成") order = new Dictionary<int, int>();
-            if (entries != null)
-                for (int i = 0; i < entries.Count; i++)
-                    if (entries[i].FeatureId == Descriptor.Id)
-                    {
-                        members.Add(entries[i].Id);
-                        // Retain the first match, exactly as the former FindIndex ordering did.
-                        order?.TryAdd(entries[i].Id, i);
-                    }
+            if (entries == null || entries.Count == 0) return Array.Empty<CatalogOption>();
+            order = new(entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+                if (entries[i].FeatureId == Descriptor.Id) order.TryAdd(entries[i].Id, i);
+            if (order.Count == 0) return Array.Empty<CatalogOption>();
         }
+        bool searchIds = query.Length != 0 && query.All(char.IsAsciiDigit);
         IEnumerable<CatalogOption> filtered = Options.Where(option =>
-            (members == null || members.Contains(option.Id)) &&
+            (order == null || order.ContainsKey(option.Id)) &&
             (kind == "全部" || string.Equals(option.Kind, kind, StringComparison.CurrentCultureIgnoreCase)) &&
-            (query.Length == 0 || option.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-                option.Id.ToString().Contains(query, StringComparison.Ordinal)));
-        if (order != null) filtered = filtered.OrderBy(option => order[option.Id]);
-        return filtered.ToArray();
+            (query.Length == 0 || culture.IndexOf(option.Name, query, CompareOptions.IgnoreCase) >= 0 ||
+                searchIds && option.Id.ToString().Contains(query, StringComparison.Ordinal)));
+        if (CatalogView == "最近生成") filtered = filtered.OrderBy(option => order![option.Id]);
+        var result = filtered.ToArray();
+        if (ordinary) _catalogFilter = (SearchText, kind, culture, result);
+        return result;
     }
     private void NotifyCatalogExperience() { SelectFirstFiltered(); Changed(nameof(FilteredOptions)); Changed(nameof(IsFavorite)); Changed(nameof(FavoriteButtonText)); Changed(nameof(RecentSearches)); Changed(nameof(CanGenerate)); }
     public ICommand ResetParametersCommand => new RelayCommand(() => {

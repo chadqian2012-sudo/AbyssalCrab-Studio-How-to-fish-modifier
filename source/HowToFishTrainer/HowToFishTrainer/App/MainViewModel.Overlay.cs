@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -30,15 +31,18 @@ public sealed class OverlayShortcutViewModel
     internal OverlayShortcutViewModel(MainViewModel owner, OverlayPanel panel, OverlayShortcut reference)
     {
         _owner = owner; Reference = reference;
-        var feature = owner.AllFeatures.FirstOrDefault(f => f.Descriptor.Id == reference.Key);
-        SourceFeature = reference.Kind == "feature" ? feature : null;
-        var page = owner.Pages.FirstOrDefault(p => p.Category == reference.Key);
-        var point = owner.TeleportPoints.FirstOrDefault(p => p.Group == reference.Group && p.Name == reference.Key);
-        var preset = owner.Presets.FirstOrDefault(p => p.Name == reference.Key);
-        IsAvailable = reference.Kind switch { "feature" => feature != null, "page" => page != null, "teleport" => point != null, "preset" => preset != null, _ => false };
+        SourceFeature = Kind == "feature" ? owner.AllFeatures.FirstOrDefault(f => f.Descriptor.Id == reference.Key) : null;
+        string? title = Kind switch {
+            "feature" => SourceFeature?.Descriptor.Title,
+            "page" => owner.Pages.FirstOrDefault(p => p.Category == reference.Key)?.Title,
+            "teleport" => owner.TeleportPoints.FirstOrDefault(p => p.Group == reference.Group && p.Name == reference.Key)?.Name,
+            "preset" => owner.Presets.FirstOrDefault(p => p.Name == reference.Key)?.Name,
+            _ => null
+        };
+        IsAvailable = title != null;
         KindLabel = reference.Kind switch { "feature" => "功能", "page" => "完整设置", "teleport" => "传送自己", "preset" => "载入参数", _ => "不可用" };
-        Title = (reference.Kind switch { "feature" => feature?.Descriptor.Title, "page" => page?.Title, "teleport" => point?.Name, "preset" => preset?.Name, _ => null } ?? reference.Key) + (IsAvailable ? "" : " · 已失效");
-        if (reference.Kind == "feature" && feature != null && !feature.IsSpin && !feature.IsMagicBullet &&
+        Title = title ?? reference.Key + " · 已失效";
+        if (SourceFeature is { IsSpin: false, IsMagicBullet: false } feature &&
             feature.Descriptor.Control is FeatureControl.Toggle or FeatureControl.Number or FeatureControl.Action)
             Feature = feature;
         ExecuteCommand = new RelayCommand(() => _ = ExecuteAsync());
@@ -136,9 +140,28 @@ public sealed partial class MainViewModel
         if (_experience.OverlayPanels.Count == 0) { _experience.OverlayPanels.Add(new()); ScheduleExperienceSave(); }
         foreach (var panel in _experience.OverlayPanels) OverlayPanels.Add(panel);
         SelectedOverlayPanel = OverlayPanels.FirstOrDefault(p => p.Id == _experience.SelectedOverlayPanelId) ?? OverlayPanels.First();
-        TeleportPoints.CollectionChanged += (_, _) => RefreshOverlayItems();
-        Presets.CollectionChanged += (_, _) => RefreshOverlayItems();
+        TeleportPoints.CollectionChanged += OverlayTargetsChanged;
+        Presets.CollectionChanged += OverlayTargetsChanged;
         RefreshOverlayItems();
+    }
+    private void OverlayTargetsChanged(object? sender, NotifyCollectionChangedEventArgs change)
+    {
+        if (change.Action == NotifyCollectionChangedAction.Move) return;
+        string kind = ReferenceEquals(sender, TeleportPoints) ? "teleport" : "preset";
+        foreach (var panel in OverlayPanels)
+            for (int i = 0; i < panel.Shortcuts.Count; i++)
+            {
+                var link = panel.Shortcuts[i];
+                if (link.Kind != kind) continue;
+                if (change.Action == NotifyCollectionChangedAction.Reset || Matches(link, change.OldItems?[0]) || Matches(link, change.NewItems?[0]))
+                    panel.Items[i] = new(this, panel, link);
+            }
+
+        static bool Matches(OverlayShortcut link, object? target) => target switch {
+            TrainerTeleportPoint point => point.Group == link.Group && point.Name == link.Key,
+            ParameterPreset preset => preset.Name == link.Key,
+            _ => false
+        };
     }
     private bool ValidOverlayName(out string name)
     {
@@ -173,12 +196,15 @@ public sealed partial class MainViewModel
         var panel = SelectedOverlayPanel; if (panel == null) return;
         if (panel.Shortcuts.Contains(item)) { OverlayStatus = "当前面板已包含此快捷项"; return; }
         if (panel.Shortcuts.Count >= 200) { OverlayStatus = "每套面板最多保存 200 个快捷项"; return; }
-        panel.Shortcuts.Add(item); RefreshOverlayItems(); ScheduleExperienceSave(); OverlayStatus = "已添加到「" + panel.Name + "」";
+        panel.Shortcuts.Add(item); panel.Items.Add(new(this, panel, item));
+        ScheduleExperienceSave(); OverlayStatus = "已添加到「" + panel.Name + "」";
     }
     internal void RemoveOverlayItem(OverlayPanel panel, OverlayShortcut reference)
     {
         if (!OverlayPanels.Contains(panel)) return;
-        panel.Shortcuts.Remove(reference); RefreshOverlayItems(); ScheduleExperienceSave();
+        int index = panel.Shortcuts.IndexOf(reference);
+        if (index < 0) return;
+        panel.Shortcuts.RemoveAt(index); panel.Items.RemoveAt(index); ScheduleExperienceSave();
     }
     internal void MoveOverlayItem(OverlayPanel panel, OverlayShortcut reference, int direction)
     {
@@ -186,7 +212,7 @@ public sealed partial class MainViewModel
         int index = panel.Shortcuts.IndexOf(reference), target = index + direction;
         if (index < 0 || target < 0 || target >= panel.Shortcuts.Count) return;
         panel.Shortcuts.RemoveAt(index); panel.Shortcuts.Insert(target, reference);
-        RefreshOverlayItems(); ScheduleExperienceSave();
+        panel.Items.Move(index, target); ScheduleExperienceSave();
     }
     private void RefreshOverlayItems()
     {
@@ -198,15 +224,26 @@ public sealed partial class MainViewModel
     }
     private void ReplaceOverlayReference(OverlayShortcut previous, OverlayShortcut replacement)
     {
+        if (previous == replacement) return;
         foreach (var panel in OverlayPanels)
             for (int i = 0; i < panel.Shortcuts.Count; i++)
-                if (panel.Shortcuts[i] == previous) panel.Shortcuts[i] = replacement;
-        RefreshOverlayItems(); ScheduleExperienceSave();
+                if (panel.Shortcuts[i] == previous)
+                {
+                    panel.Shortcuts[i] = replacement;
+                    panel.Items[i] = new(this, panel, replacement);
+                }
+        ScheduleExperienceSave();
     }
     private void RemoveOverlayReference(OverlayShortcut reference)
     {
-        foreach (var panel in OverlayPanels) panel.Shortcuts.RemoveAll(p => p == reference);
-        RefreshOverlayItems(); ScheduleExperienceSave();
+        foreach (var panel in OverlayPanels)
+            for (int i = panel.Shortcuts.Count - 1; i >= 0; i--)
+                if (panel.Shortcuts[i] == reference)
+                {
+                    panel.Shortcuts.RemoveAt(i);
+                    panel.Items.RemoveAt(i);
+                }
+        ScheduleExperienceSave();
     }
     private void RenameOverlayTeleportReference(TrainerTeleportPoint? previous, TrainerTeleportPoint replacement)
     {

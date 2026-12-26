@@ -49,7 +49,6 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 
 	private bool _isSuccessful;
 
-	private double _value;
     private string _spinSpeedText = "4";
     private double _appliedSpinSpeed = 4d;
     private double _lastValidSpinSpeed = 4d;
@@ -70,7 +69,6 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 
     internal const int MaxSpinSpeed = 30;
     public bool IsSpin => Descriptor.Id == "player.spin.lock";
-    public bool IsStandardToggle => !IsSpin && !IsMagicBullet;
     public bool HasSpinSpeedError => IsSpin && !TrySpinSpeed(SpinSpeedText, out _);
     public string SpinSpeedText
     {
@@ -88,7 +86,11 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
     }
     public string SpinSpeedValidationMessage => HasSpinSpeedError ? $"请输入每秒 2–{MaxSpinSpeed} 圈的转速" : string.Empty;
     public bool CanApplySpinSpeed => IsSpin && Enabled && CanInteract && TrySpinSpeed(SpinSpeedText, out _);
-    public ICommand ApplySpinSpeedCommand { get; }
+    private ICommand? _applySpinSpeedCommand;
+    public ICommand ApplySpinSpeedCommand => _applySpinSpeedCommand ??= new RelayCommand(() =>
+    {
+        if (CanApplySpinSpeed) _ = ExecuteToggleAsync(true, true);
+    });
     public static bool TrySpinSpeed(string text, out double speed)
     {
         return NumericInput.TryReadNumber(text, out speed) && speed is >= 2 and <= MaxSpinSpeed;
@@ -98,8 +100,6 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
         return enabled ? JsonSerializer.SerializeToElement(new { enabled, rotationsPerSecond = speed, autoJump }) :
             JsonSerializer.SerializeToElement(new { enabled });
     }
-
-	private double _distance;
 
 	private bool _rare;
 
@@ -128,12 +128,13 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 	public FeatureDescriptor Descriptor { get; }
 
     public NumericInput ValueInput { get; }
-    public NumericInput QuantityInput { get; }
-    public NumericInput DistanceInput { get; }
-    public NumericInput WeightInput { get; } = new("重量倍率", 1, 0.1, 20);
-    public NumericInput XInput { get; } = new("X 坐标", 0, -100000, 100000);
-    public NumericInput YInput { get; } = new("Y 坐标", 0, -100000, 100000);
-    public NumericInput ZInput { get; } = new("Z 坐标", 0, -100000, 100000);
+    private NumericInput? _quantityInput, _distanceInput, _weightInput, _xInput, _yInput, _zInput;
+    public NumericInput QuantityInput => _quantityInput ??= new("数量", 1, 1, MaxGenerationQuantity, true);
+    public NumericInput DistanceInput => _distanceInput ??= new("眼前距离（米）", Descriptor.Id == "generation.fish" ? 3.5 : 2.5, 1.5, 8);
+    public NumericInput WeightInput => _weightInput ??= new("重量倍率", 1, 0.1, 20);
+    public NumericInput XInput => _xInput ??= new("X 坐标", 0, -100000, 100000);
+    public NumericInput YInput => _yInput ??= new("Y 坐标", 0, -100000, 100000);
+    public NumericInput ZInput => _zInput ??= new("Z 坐标", 0, -100000, 100000);
     public NumericInput[] EditableNumericInputs => Descriptor.Control switch
     {
         FeatureControl.Number => new[] { ValueInput },
@@ -647,11 +648,11 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
     private bool HasValidGeneratorSelection => SelectedOption != null && Options.Contains(SelectedOption) && FilteredOptions.Contains(SelectedOption);
     public bool CanGenerate => CanInteract && HasValidGeneratorSelection && !HasUnresolvedCatalogChoice;
 
-	public string CapabilityLabel => "实时控制";
+	public bool IsStandardToggle => Descriptor.Control == FeatureControl.Toggle && !IsSpin && !IsMagicBullet;
 
-	public ICommand ExecuteCommand { get; }
-
-	public ICommand CleanupCommand { get; }
+	private ICommand? _executeCommand, _cleanupCommand;
+	public ICommand ExecuteCommand => _executeCommand ??= new RelayCommand(() => Execute(_runtime, _capabilities));
+	public ICommand CleanupCommand => _cleanupCommand ??= new RelayCommand(() => CleanupGeneratedAsync());
 
 	public bool IsAvailable { get; private set; }
 
@@ -661,22 +662,20 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 	{
 		EntityOverlayDistanceInput = entityOverlayDistanceInput ?? new NumericInput("显示距离（米）", 200, 1, 1000);
 		Descriptor = descriptor;
-        foreach (var input in new[] { MagicAngleInput, MagicDistanceInput, MagicStrengthInput, MagicSplashRadiusInput, MagicWidthRadiusInput })
-            input.PropertyChanged += (_, _) => Changed(nameof(CanApplyMagic));
+        if (IsMagicBullet)
+            foreach (var input in ParameterInputs.Values)
+                input.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(NumericInput.HasError)) Changed(nameof(CanApplyMagic)); };
 		_runtime = runtime;
 		_capabilities = capabilities;
 		_stateChanged = stateChanged;
 		_playEnabledSound = playEnabledSound;
 		_sponsorAccessGate = sponsorAccessGate ?? AllowAllSponsorAccessGate.Instance;
 		Options = options ?? Array.Empty<CatalogOption>();
-		_value = ((double?)Options.FirstOrDefault()?.Id) ?? ((!descriptor.Minimum.HasValue) ? 1.0 : Math.Clamp(1.0, descriptor.Minimum.Value, descriptor.Maximum.Value));
 		_selectedOption = Options.FirstOrDefault();
-		_distance = ((descriptor.Id == "generation.fish") ? 3.5 : 2.5);
+        double initialValue = _selectedOption?.Id ?? (!descriptor.Minimum.HasValue ? 1.0 : Math.Clamp(1.0, descriptor.Minimum.Value, descriptor.Maximum.Value));
         bool integerValue = descriptor.Control == FeatureControl.Generator || descriptor.Id.StartsWith("money.", StringComparison.Ordinal)
             || descriptor.Id == "fun.slot_machine.rarity" || descriptor.Id == "world.island.load";
-        ValueInput = new NumericInput(descriptor.Title, _value, descriptor.Minimum, descriptor.Maximum, integerValue);
-        QuantityInput = new NumericInput("数量", 1, 1, MaxGenerationQuantity, true);
-        DistanceInput = new NumericInput("眼前距离（米）", _distance, 1.5, 8);
+        ValueInput = new NumericInput(descriptor.Title, initialValue, descriptor.Minimum, descriptor.Maximum, integerValue);
 		bool flag = RuntimeFeatureSupport.ImplementedIds.Contains(descriptor.Id);
 		IsAvailable = ((runtime != null && (capabilities?.CanExecute(descriptor.RequiredCapability) ?? false)) & flag) && (descriptor.Control != FeatureControl.Generator || Options.Count > 0);
 		_status = ((!flag) ? "当前版本尚未完成安全验证" : ((runtime == null) ? "等待连接" : (((object)capabilities == null || !capabilities.CanExecute(descriptor.RequiredCapability)) ? "当前会话不允许" : ((descriptor.Control == FeatureControl.Generator && Options.Count == 0) ? "等待实时目录" : "准备就绪"))));
@@ -705,18 +704,6 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
                 _appliedSpinAutoJump = toggleState.AppliedSpinAutoJump;
             }
 		}
-        ApplySpinSpeedCommand = new RelayCommand(() =>
-        {
-            if (CanApplySpinSpeed) _ = ExecuteToggleAsync(true, true);
-        });
-        ExecuteCommand = new RelayCommand(() =>
-		{
-			Execute(_runtime, _capabilities);
-		});
-		CleanupCommand = new RelayCommand(() =>
-		{
-			CleanupGeneratedAsync();
-		});
 	}
 
 	private void SelectFirstFiltered()
@@ -760,23 +747,30 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 			_stateLabel = state.StateLabel;
 			_isSuccessful = state.IsSuccessful;
             _isBusy = state.IsBusy;
+            bool teammatesChanged = _magicTargetTeammates != state.MagicTargetTeammates;
             _magicTargetTeammates = state.MagicTargetTeammates;
             _appliedMagicArguments = state.AppliedMagicArguments;
             Changed(nameof(IsBusy));
             Changed(nameof(CanInteract));
-            Changed(nameof(MagicTargetTeammates));
+            if (teammatesChanged) Changed(nameof(MagicTargetTeammates));
             if (IsSpin)
             {
-                _spinSpeedText = state.SpinSpeedText;
                 _appliedSpinSpeed = state.AppliedSpinSpeed;
-                _spinAutoJump = state.SpinAutoJump;
                 _appliedSpinAutoJump = state.AppliedSpinAutoJump;
-                Changed(nameof(SpinAutoJump));
-                Changed(nameof(SpinSpeedText));
-                Changed(nameof(SpinSpeedValidationMessage));
-                Changed(nameof(HasSpinSpeedError));
+                if (_spinAutoJump != state.SpinAutoJump)
+                {
+                    _spinAutoJump = state.SpinAutoJump;
+                    Changed(nameof(SpinAutoJump));
+                }
+                if (_spinSpeedText != state.SpinSpeedText)
+                {
+                    _spinSpeedText = state.SpinSpeedText;
+                    if (TrySpinSpeed(_spinSpeedText, out var validSpeed)) _lastValidSpinSpeed = validSpeed;
+                    Changed(nameof(SpinSpeedText));
+                    Changed(nameof(SpinSpeedValidationMessage));
+                    Changed(nameof(HasSpinSpeedError));
+                }
                 Changed(nameof(CanApplySpinSpeed));
-                Changed(nameof(CanApplyMagic));
             }
 			Changed("Enabled");
 			Changed("Status");
@@ -958,7 +952,7 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 		IsSuccessful = false;
 		StateLabel = "执行中";
 		Status = "正在发送并等待游戏运行时返回…";
-        var invokedParameters=CaptureParameters();
+        var invokedParameters = Descriptor.Control == FeatureControl.Generator ? CaptureParameters() : null;
 		try
 		{
             if (Descriptor.Id == "world.clear_drops")
@@ -1014,7 +1008,7 @@ public sealed partial class FeatureItemViewModel : INotifyPropertyChanged
 			OperationReceipt operationReceipt = await new FeatureEngine(runtime).ExecuteAsync(new FeatureCommand(Descriptor.Id, arguments, Descriptor.RequiredCapability, SaveAfter && CanRequestNativeSave), capabilities, CancellationToken.None);
 			Status = operationReceipt.Message;
 			IsSuccessful = operationReceipt.Status == ReceiptStatus.Succeeded;
-			if (IsSuccessful && Descriptor.Control == FeatureControl.Generator)
+			if (IsSuccessful && invokedParameters != null)
 			{
 				string? error = CheckSpawnCount(operationReceipt.Applied, arguments.GetProperty("quantity").GetInt32(), out _);
 				if (error != null)

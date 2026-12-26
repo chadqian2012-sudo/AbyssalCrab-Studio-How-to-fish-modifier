@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using HowToFishTrainer.Core;
@@ -12,14 +13,15 @@ public sealed partial class FeatureItemViewModel
     private ParameterValues? _pendingCatalogParameters;
     internal double LastValidSpinSpeed => _lastValidSpinSpeed;
 
-    internal IReadOnlyDictionary<string, NumericInput> ParameterInputs => IsMagicBullet ? new Dictionary<string, NumericInput> {
+    private IReadOnlyDictionary<string, NumericInput>? _parameterInputs;
+    internal IReadOnlyDictionary<string, NumericInput> ParameterInputs => _parameterInputs ??= IsMagicBullet ? new Dictionary<string, NumericInput> {
         ["angle"] = MagicAngleInput, ["distance"] = MagicDistanceInput, ["strength"] = MagicStrengthInput,
         ["splashRadius"] = MagicSplashRadiusInput, ["widthRadius"] = MagicWidthRadiusInput } : Descriptor.Control switch {
         FeatureControl.Number => new Dictionary<string, NumericInput> { ["value"] = ValueInput },
         FeatureControl.Generator => new Dictionary<string, NumericInput> {
             ["quantity"] = QuantityInput, ["distance"] = DistanceInput, ["weight"] = WeightInput },
         FeatureControl.Coordinates => new Dictionary<string, NumericInput> { ["x"] = XInput, ["y"] = YInput, ["z"] = ZInput },
-        _ => new Dictionary<string, NumericInput>()
+        _ => ReadOnlyDictionary<string, NumericInput>.Empty
     };
 
     internal ParameterValues CaptureParameters()
@@ -121,6 +123,7 @@ public sealed partial class FeatureItemViewModel
         var parameters = CaptureParameters();
         var drafts = CaptureParameterDrafts();
         Options = options;
+        _catalogFilter = default;
         IsAvailable = _runtime != null && (_capabilities?.CanExecute(Descriptor.RequiredCapability) ?? false)
             && RuntimeFeatureSupport.ImplementedIds.Contains(Descriptor.Id) && Options.Count > 0;
         RestoreParameters(parameters, drafts);

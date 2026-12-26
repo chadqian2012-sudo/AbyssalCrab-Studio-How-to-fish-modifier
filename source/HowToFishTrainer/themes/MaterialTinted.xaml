@@ -18,9 +18,9 @@
 
   <!-- 画布：比通透档略沉一点，给玻璃提供稳定的底 -->
   <LinearGradientBrush x:Key="GlassCanvasBrush" StartPoint="0,0" EndPoint="0.35,1">
-    <GradientStop Color="#EDF3F7" Offset="0" />
-    <GradientStop Color="#E5EDF2" Offset="0.55" />
-    <GradientStop Color="#DDE7ED" Offset="1" />
+    <GradientStop Color="#F2F6FB" Offset="0" />
+    <GradientStop Color="#EEF4FB" Offset="0.55" />
+    <GradientStop Color="#E9F0F9" Offset="1" />
   </LinearGradientBrush>
 
   <!-- 光晕：保留但更克制，避免和更实的卡片抢视线 -->
@@ -35,18 +35,18 @@
 
   <!-- 工具层 / 导航：仍明显通透，但文字背后更干净 -->
   <LinearGradientBrush x:Key="GlassChromeBrush" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#F2FAFCFD" Offset="0" />
-    <GradientStop Color="#E6F2F7FA" Offset="1" />
+    <GradientStop Color="#FCFFFFFF" Offset="0" />
+    <GradientStop Color="#F7FCFDFF" Offset="1" />
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="GlassNavBrush" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#EEF6FAFC" Offset="0" />
-    <GradientStop Color="#DEF0F6F9" Offset="1" />
+    <GradientStop Color="#F7FCFDFF" Offset="0" />
+    <GradientStop Color="#F7FAFCFF" Offset="1" />
   </LinearGradientBrush>
 
   <!-- 卡片：接近不透明白的磨砂面，长说明文字优先可读 -->
   <LinearGradientBrush x:Key="GlassCardBrush" StartPoint="0,0" EndPoint="0,1">
     <GradientStop Color="#EEFFFFFF" Offset="0" />
-    <GradientStop Color="#E4F3F8FB" Offset="1" />
+    <GradientStop Color="#F0FCFDFF" Offset="1" />
   </LinearGradientBrush>
 
   <!-- 胶囊：比导航再实一点，保持"浮起来"的感觉 -->
