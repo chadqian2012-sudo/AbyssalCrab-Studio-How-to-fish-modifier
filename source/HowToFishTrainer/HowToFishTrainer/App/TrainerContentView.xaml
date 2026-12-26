@@ -1018,17 +1018,7 @@
                 </StackPanel>
                   </ControlTemplate></Control.Template>
                 </Control>
-                <ItemsControl ItemsSource="{Binding DisplayFeatures}">
-                  <ItemsControl.ItemContainerStyle>
-                    <Style TargetType="ContentPresenter">
-                      <Setter Property="ContentTemplate" Value="{StaticResource FeatureCardTemplate}"/>
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding Content.IsStandardToggle, RelativeSource={RelativeSource Self}}" Value="True">
-                          <Setter Property="ContentTemplate" Value="{StaticResource SwitchCard}"/>
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </ItemsControl.ItemContainerStyle>
+                <ItemsControl ItemsSource="{Binding DisplayFeatures}" ItemTemplateSelector="{StaticResource FeatureCardSelector}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><app:FeatureRows/></ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
