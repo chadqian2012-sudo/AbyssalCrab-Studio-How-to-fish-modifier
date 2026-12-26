@@ -60,12 +60,10 @@
           <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <Grid x:Name="FeatureWorkspace" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" IsEnabled="{Binding CanEditParameters}">
             <Grid.Style><Style TargetType="Grid"><Style.Triggers>
-              <DataTrigger Binding="{Binding IsCatalogPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
-              <DataTrigger Binding="{Binding IsRoomMembersPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
-              <DataTrigger Binding="{Binding IsFunEventsPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
-              <DataTrigger Binding="{Binding IsEntertainmentPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
-              <DataTrigger Binding="{Binding IsCombatPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
-              <DataTrigger Binding="{Binding IsTeleportPage}" Value="True"><Setter Property="MinWidth" Value="1040"/><Setter Property="MinHeight" Value="520"/></DataTrigger>
+              <DataTrigger Binding="{Binding RequiresWideWorkspace}" Value="True">
+                <Setter Property="MinWidth" Value="1040"/>
+                <Setter Property="MinHeight" Value="520"/>
+              </DataTrigger>
             </Style.Triggers></Style></Grid.Style>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto"/>
@@ -84,7 +82,7 @@
             <Border Name="GeneratorWorkspace" Grid.Row="1" Margin="0,0,8,0" Visibility="{Binding IsCatalogPage, Converter={StaticResource BoolToVisibility}}">
               <Control Focusable="False" IsTabStop="False">
                 <Control.Template><ControlTemplate TargetType="Control">
-              <Grid DataContext="{Binding ActiveGenerator}">
+              <Grid DataContext="{Binding CatalogEditor}">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="210"/>
                   <ColumnDefinition Width="1.15*"/>
@@ -799,26 +797,8 @@
             </ScrollViewer>
               </ControlTemplate></Control.Template>
             </Control>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
-              <FrameworkElement.Style>
-                <Style TargetType="{x:Type ScrollViewer}">
-                  <Setter Property="Visibility" Value="Visible"/>
-                  <Style.Triggers>
-                    <DataTrigger Value="True" Binding="{Binding IsCatalogPage}">
-                      <Setter Property="Visibility" Value="Collapsed"/>
-                    </DataTrigger>
-                    <DataTrigger Value="True" Binding="{Binding IsFunEventsPage}">
-                      <Setter Property="Visibility" Value="Collapsed"/>
-                    </DataTrigger>
-                    <DataTrigger Value="True" Binding="{Binding IsEntertainmentPage}">
-                      <Setter Property="Visibility" Value="Collapsed"/>
-                    </DataTrigger>
-                    <DataTrigger Value="True" Binding="{Binding IsRoomMembersPage}">
-                      <Setter Property="Visibility" Value="Collapsed"/>
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </FrameworkElement.Style>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0"
+                          Visibility="{Binding ShowsFeatureCards, Converter={StaticResource BoolToVisibility}}">
               <StackPanel>
                 <app:FeelPanel Visibility="{Binding HasFeelFeatures,Converter={StaticResource BoolToVisibility}}"/>
                 <Border AutomationProperties.AutomationId="journal.backups" Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,12" Visibility="{Binding IsSavePage,Converter={StaticResource BoolToVisibility}}">

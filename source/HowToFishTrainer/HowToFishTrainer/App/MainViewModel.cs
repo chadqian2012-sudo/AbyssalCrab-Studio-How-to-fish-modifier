@@ -116,13 +116,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 			if (Set(ref _selectedPage, value, "SelectedPage"))
 			{
 				RefreshFeatures();
+                // The catalog keeps its current editor while hidden. Returning to it preserves the list and selection.
+                if (IsCatalogPage) CatalogEditor = ActiveGenerator;
 				OnPropertyChanged("IsCombatPage");
                 OnPropertyChanged(nameof(IsSavePage));
 				OnPropertyChanged("IsTeleportPage");
 				OnPropertyChanged("IsFunEventsPage");
 				OnPropertyChanged("IsEntertainmentPage");
 				OnPropertyChanged("IsRoomMembersPage");
-				OnPropertyChanged("IsCatalogPage");
+                OnPropertyChanged(nameof(IsCatalogPage));
+                OnPropertyChanged(nameof(ShowsFeatureCards));
+                OnPropertyChanged(nameof(RequiresWideWorkspace));
 				OnPropertyChanged("IsItemGeneratorPage");
 				OnPropertyChanged("IsFishGeneratorPage");
 				if (!_restoringPreferences && (IsFunEventsPage || IsEntertainmentPage))
@@ -234,24 +238,22 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
 	public bool IsRoomMembersPage => SelectedPage.Category == "房间成员";
 
-	public bool IsCatalogPage
-	{
-		get
-		{
-			string category = SelectedPage.Category;
-			if (category == "物品生成" || category == "鱼类生成")
-			{
-				return true;
-			}
-			return false;
-		}
-	}
+    public bool IsCatalogPage => IsItemGeneratorPage || IsFishGeneratorPage;
+    public bool ShowsFeatureCards => !(IsCatalogPage || IsRoomMembersPage || IsFunEventsPage || IsEntertainmentPage);
+    public bool RequiresWideWorkspace => !ShowsFeatureCards || IsCombatPage || IsTeleportPage;
+
+    private FeatureItemViewModel? _catalogEditor;
+    public FeatureItemViewModel? CatalogEditor
+    {
+        get => _catalogEditor;
+        private set => Set(ref _catalogEditor, value);
+    }
 
 	public bool IsItemGeneratorPage => SelectedPage.Category == "物品生成";
 
 	public bool IsFishGeneratorPage => SelectedPage.Category == "鱼类生成";
 
-	public FeatureItemViewModel? ActiveGenerator => Features.FirstOrDefault((FeatureItemViewModel feature) => feature.Descriptor.Control == FeatureControl.Generator);
+	public FeatureItemViewModel? ActiveGenerator => IsCatalogPage ? Features.FirstOrDefault(f => f.Descriptor.Control == FeatureControl.Generator) : null;
 
 	public string CatalogStatus
 	{
@@ -858,6 +860,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         }
         finally { _refreshingFeatureParameters = false; }
         RefreshFeatures();
+        CatalogEditor = ActiveGenerator;
         RefreshOverlayItems();
     }
 

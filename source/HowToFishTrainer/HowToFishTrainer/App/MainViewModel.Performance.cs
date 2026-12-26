@@ -28,7 +28,14 @@ public sealed partial class MainViewModel
     private void EnsureFeatureViews()
     {
         string category=SelectedPage.Category;
-        if(!_featureViewsDirty&&_featureViewCategory==category)return;
+        if (!_featureViewsDirty && _featureViewCategory == category) return;
+        _featureViewCategory = category;
+        _featureViewsDirty = false;
+        if (!ShowsFeatureCards || Features.Count == 0)
+        {
+            _feelView = _displayView = Array.Empty<FeatureItemViewModel>();
+            return;
+        }
         bool hasFeel=category is "玩家" or "钓鱼";
         var feel=new List<FeatureItemViewModel>();var display=new List<FeatureItemViewModel>();
         // Except() previously also deduplicated the displayed collection; retain that behavior.
@@ -40,7 +47,6 @@ public sealed partial class MainViewModel
         }
         _feelView=feel.Count==0?Array.Empty<FeatureItemViewModel>():feel.AsReadOnly();
         _displayView=display.Count==0?Array.Empty<FeatureItemViewModel>():display.AsReadOnly();
-        _featureViewCategory=category;_featureViewsDirty=false;
     }
     private IReadOnlyList<SearchHit> GetSearchResults()
     {
