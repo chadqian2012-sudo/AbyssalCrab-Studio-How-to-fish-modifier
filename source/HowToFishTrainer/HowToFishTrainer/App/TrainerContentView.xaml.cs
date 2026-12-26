@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using HowToFishTrainer.Core;
 
 namespace HowToFishTrainer.App;
 
@@ -24,13 +25,20 @@ public partial class TrainerContentView : UserControl
     private readonly DispatcherTimer _searchTimeout = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private SearchOutline? _searchOutline;
     private MainViewModel Model => (MainViewModel)DataContext;
-    internal Action<int>? OpenJournalRequested { get; set; }
+    internal Action? OpenBackupsRequested { get; set; }
     public TrainerContentView()
     {
         InitializeComponent();
         Loaded += (_, _) => { _appearanceClosing = false; MoveNavCapsule(false); };
         _searchTimeout.Tick += (_, _) => ClearSearchOutline();
-        Unloaded += (_, _) => { _appearanceClosing = true; _navAnimationVersion++; ClearSearchOutline(); };
+        Unloaded += (_, _) =>
+        {
+            _appearanceClosing = true;
+            _navAnimationVersion++;
+            ClearNavAnimations();
+            PageScaleHost.BeginAnimation(OpacityProperty, null);
+            ClearSearchOutline();
+        };
     }
 
     public bool RevealSearchHit(SearchHit hit)
@@ -90,12 +98,12 @@ public partial class TrainerContentView : UserControl
         }
     }
 
-    private void OpenJournal_Click(object sender, RoutedEventArgs e) => OpenJournalRequested?.Invoke(0);
-    private void OpenRecap_Click(object sender, RoutedEventArgs e) => OpenJournalRequested?.Invoke(2);
-    private void OpenSaveBackups_Click(object sender, RoutedEventArgs e) => OpenJournalRequested?.Invoke(3);
+    private void OpenSaveBackups_Click(object sender, RoutedEventArgs e) => OpenBackupsRequested?.Invoke();
 	private void TopCategories_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
 		if (IsCompact) TopCategories.ScrollIntoView(TopCategories.SelectedItem);
+		if (IsLoaded && !UiMotion.ReduceMotion)
+			PageScaleHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0.88, 1, (Duration)FindResource("MotionPage")) { FillBehavior = FillBehavior.Stop });
 		ScheduleNavCapsuleMove();
 	}
 
@@ -109,7 +117,6 @@ public partial class TrainerContentView : UserControl
 		base.OnRenderSizeChanged(sizeInfo);
 		SetValue(IsCompactPropertyKey, sizeInfo.NewSize.Width < 900);
 		if (IsCompact) TopCategories.ScrollIntoView(TopCategories.SelectedItem);
-		// 换行阈值跨过时（1180–1320 区间）条目会重新排布，胶囊要跟着回到新的真实位置。
 		ScheduleNavCapsuleMove();
 	}
 
@@ -216,5 +223,62 @@ public partial class TrainerContentView : UserControl
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         try{if(new FileInfo(dialog.FileName).Length>4*1024*1024)throw new InvalidDataException("传送点文件超过 4 MB");Model.ImportTeleportPoints(File.ReadAllText(dialog.FileName));}
         catch(Exception e){Model.PositionStatus="导入失败，现有坐标保持不变 · "+e.Message;}
+    }
+}
+
+// Editor kind is immutable for one model. WPF selects again when a reconnect replaces the model.
+public sealed class FeatureTemplateSelector : DataTemplateSelector
+{
+    public bool Card { get; set; }
+
+    public override DataTemplate? SelectTemplate(object item, DependencyObject container)
+    {
+        if (item is not FeatureItemViewModel feature) return null;
+        string key = feature switch
+        {
+            _ when Card => feature.IsStandardToggle ? "SwitchCard" : "FeatureCardTemplate",
+            { IsSpin: true } => "SpinTemplate",
+            { IsMagicBullet: true } => "MagicBulletTemplate",
+            { Descriptor.Control: FeatureControl.Toggle } => "ToggleTemplate",
+            { Descriptor.Control: FeatureControl.Number } => "NumberTemplate",
+            { Descriptor.Control: FeatureControl.Generator } => "GeneratorTemplate",
+            { Descriptor.Control: FeatureControl.Coordinates } => "CoordinateTemplate",
+            _ => "ActionTemplate"
+        };
+        return (DataTemplate)((FrameworkElement)container).FindResource(key);
+    }
+}
+
+// Measure each pair independently so one expanded editor cannot stretch every row.
+public sealed class FeatureRows : Panel
+{
+    protected override Size MeasureOverride(Size available) => LayoutRows(available.Width, measure: true);
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        LayoutRows(finalSize.Width, measure: false);
+        return finalSize;
+    }
+
+    private Size LayoutRows(double width, bool measure)
+    {
+        int columns = width < 840 ? 1 : 2;
+        double cell = Math.Floor(width / columns), height = 0, desired = 0;
+        for (int start = 0; start < InternalChildren.Count; start += columns)
+        {
+            int count = Math.Min(columns, InternalChildren.Count - start);
+            double row = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var child = InternalChildren[start + i];
+                if (measure) child.Measure(new Size(cell, double.PositiveInfinity));
+                row = Math.Max(row, child.DesiredSize.Height);
+                desired = Math.Max(desired, child.DesiredSize.Width);
+            }
+            if (!measure)
+                for (int i = 0; i < count; i++)
+                    InternalChildren[start + i].Arrange(new Rect(i * cell, height, cell, row));
+            height += row;
+        }
+        return new Size(desired * columns, height);
     }
 }

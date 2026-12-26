@@ -20,7 +20,6 @@ public sealed partial class StatusWidget : Window, IDisposable
     private readonly Window _main;
     private readonly Func<int?> _processId;
     private readonly DispatcherTimer _timer;
-    private readonly bool _preview;
     private readonly ScaleTransform _expandedScale = new(1, 1);
     private nint _handle, _gameWindow;
     private int? _gameProcess;
@@ -32,15 +31,14 @@ public sealed partial class StatusWidget : Window, IDisposable
     private double _dragLeft, _dragTop;
     private UIElement? _dragElement;
 
-    public StatusWidget(MainViewModel vm, Window main, Func<int?> processId, Action<int>? openJournal = null)
+    public StatusWidget(MainViewModel vm, Window main, Func<int?> processId, Action? openBackups = null)
     {
         _vm = vm; _main = main; _processId = processId;
-        _preview = Environment.GetCommandLineArgs().Contains("--ui-preview", StringComparer.OrdinalIgnoreCase);
         InitializeComponent();
         ExpandedSurface.RenderTransformOrigin = new Point(0.5, 0.5);
         ExpandedSurface.RenderTransform = _expandedScale;
         DataContext = vm;
-        TrainerContent.OpenJournalRequested = tab => { SetExpanded(false, false); openJournal?.Invoke(tab); };
+        TrainerContent.OpenBackupsRequested = () => { SetExpanded(false, false); openBackups?.Invoke(); };
         SearchArea.Dismissed = CloseSearch;
         SearchArea.RevealResult = hit =>
         {
@@ -80,13 +78,13 @@ public sealed partial class StatusWidget : Window, IDisposable
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.WidgetVisible)) SyncEnabled();
-        else if (e.PropertyName == nameof(MainViewModel.OverlayHotkey)) { _failedHotkey = null; SyncHotkey(IsVisible && !_preview); }
+        else if (e.PropertyName == nameof(MainViewModel.OverlayHotkey)) { _failedHotkey = null; SyncHotkey(IsVisible && !ProductIdentity.IsPreview); }
     }
     private void SyncEnabled()
     {
         if (_disposed) return;
         if (!_vm.WidgetVisible) { _timer.Stop(); SyncHotkey(false); SetExpanded(false, IsActive); Hide(); }
-        else if (!_preview) { _timer.Start(); Tick(null, EventArgs.Empty); }
+        else if (!ProductIdentity.IsPreview) { _timer.Start(); Tick(null, EventArgs.Empty); }
     }
     private void Tick(object? sender, EventArgs e)
     {

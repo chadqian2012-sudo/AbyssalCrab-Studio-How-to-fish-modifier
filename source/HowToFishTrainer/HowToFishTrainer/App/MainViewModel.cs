@@ -116,17 +116,19 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 			if (Set(ref _selectedPage, value, "SelectedPage"))
 			{
 				RefreshFeatures();
+                // The catalog keeps its current editor while hidden. Returning to it preserves the list and selection.
+                if (IsCatalogPage) CatalogEditor = ActiveGenerator;
 				OnPropertyChanged("IsCombatPage");
-                OnPropertyChanged(nameof(IsFishingPage));
                 OnPropertyChanged(nameof(IsSavePage));
 				OnPropertyChanged("IsTeleportPage");
 				OnPropertyChanged("IsFunEventsPage");
 				OnPropertyChanged("IsEntertainmentPage");
 				OnPropertyChanged("IsRoomMembersPage");
-				OnPropertyChanged("IsCatalogPage");
+                OnPropertyChanged(nameof(IsCatalogPage));
+                OnPropertyChanged(nameof(ShowsFeatureCards));
+                OnPropertyChanged(nameof(RequiresWideWorkspace));
 				OnPropertyChanged("IsItemGeneratorPage");
 				OnPropertyChanged("IsFishGeneratorPage");
-				OnPropertyChanged("ActiveGenerator");
 				if (!_restoringPreferences && (IsFunEventsPage || IsEntertainmentPage))
 				{
 					FunEventsPage.RefreshAvailabilityAsync();
@@ -226,7 +228,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 	public string PageTitle => SelectedPage.Title;
 
 	public bool IsCombatPage => SelectedPage.Category == "战斗";
-    public bool IsFishingPage => SelectedPage.Category == "钓鱼";
     public bool IsSavePage => SelectedPage.Category == "解锁中心";
 
 	public bool IsTeleportPage => SelectedPage.Category == "世界传送";
@@ -237,24 +238,22 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
 	public bool IsRoomMembersPage => SelectedPage.Category == "房间成员";
 
-	public bool IsCatalogPage
-	{
-		get
-		{
-			string category = SelectedPage.Category;
-			if (category == "物品生成" || category == "鱼类生成")
-			{
-				return true;
-			}
-			return false;
-		}
-	}
+    public bool IsCatalogPage => IsItemGeneratorPage || IsFishGeneratorPage;
+    public bool ShowsFeatureCards => !(IsCatalogPage || IsRoomMembersPage || IsFunEventsPage || IsEntertainmentPage);
+    public bool RequiresWideWorkspace => !ShowsFeatureCards || IsCombatPage || IsTeleportPage;
+
+    private FeatureItemViewModel? _catalogEditor;
+    public FeatureItemViewModel? CatalogEditor
+    {
+        get => _catalogEditor;
+        private set => Set(ref _catalogEditor, value);
+    }
 
 	public bool IsItemGeneratorPage => SelectedPage.Category == "物品生成";
 
 	public bool IsFishGeneratorPage => SelectedPage.Category == "鱼类生成";
 
-	public FeatureItemViewModel? ActiveGenerator => Features.FirstOrDefault((FeatureItemViewModel feature) => feature.Descriptor.Control == FeatureControl.Generator);
+	public FeatureItemViewModel? ActiveGenerator => IsCatalogPage ? Features.FirstOrDefault(f => f.Descriptor.Control == FeatureControl.Generator) : null;
 
 	public string CatalogStatus
 	{
@@ -602,17 +601,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		_sponsorAccessGate = sponsorAccessGate ?? AllowAllSponsorAccessGate.Instance;
 		Pages = new[]
 		{
-			new NavigationPage("玩家状态","玩家","🎮"),
-			new NavigationPage("武器战斗","战斗","⚔"),
-			new NavigationPage("钓鱼辅助","钓鱼","🎣"),
-			new NavigationPage("金钱背包","金钱背包","◇"),
-			new NavigationPage("物品生成","物品生成","◈"),
-			new NavigationPage("鱼类生成","鱼类生成","🐟"),
-			new NavigationPage("世界传送","世界传送","⌖"),
-			new NavigationPage("房间成员","房间成员","♙"),
-			new NavigationPage("解锁存档","解锁中心","✦"),
-			new NavigationPage("娱乐控制","幸运娱乐","◎"),
-			new NavigationPage("趣味事件","趣味小功能","✧"),
+			new NavigationPage("玩家状态","玩家"),
+			new NavigationPage("武器战斗","战斗"),
+			new NavigationPage("钓鱼辅助","钓鱼"),
+			new NavigationPage("金钱背包","金钱背包"),
+			new NavigationPage("物品生成","物品生成"),
+			new NavigationPage("鱼类生成","鱼类生成"),
+			new NavigationPage("世界传送","世界传送"),
+			new NavigationPage("房间成员","房间成员"),
+			new NavigationPage("解锁存档","解锁中心"),
+			new NavigationPage("娱乐控制","幸运娱乐"),
+			new NavigationPage("趣味事件","趣味小功能"),
 		};
 		FunEventsPage = new FunEventsViewModel(_sponsorAccessGate);
 		RoomMembersPage = new RoomMembersViewModel(OpenRoomMemberInTeleport, _sponsorAccessGate);
@@ -653,9 +652,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		{
 			RefreshCatalogAsync();
 		});
-		RebuildFeatureModels();
 		InitializePositionEditorTracking();
-		InitializeExperience(experiencePath ?? (preferencesStore is FileUserPreferencesStore && !Environment.GetCommandLineArgs().Contains("--ui-preview",StringComparer.OrdinalIgnoreCase) ? System.IO.Path.Combine(ProductIdentity.AppDataDirectory,"experience-settings.json") : null));
+		InitializeExperience(experiencePath ?? (preferencesStore is FileUserPreferencesStore && !ProductIdentity.IsPreview ? System.IO.Path.Combine(ProductIdentity.AppDataDirectory,"experience-settings.json") : null));
 		// Load legacy experience values first; the unified parameter file takes precedence
 		// for fields it contains, while older installations retain their existing fallback.
 		InitializePreferences(preferencesStore);
@@ -678,7 +676,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		_runtime = runtime;
 		_capabilities = capabilities;
 		FunEventsPage.Connect(runtime, capabilities);
-		CombatFeedback.Connect(runtime,capabilities.CanExecute(Capability.HostWorld));
 		RoomMembersPage.Connect(runtime, capabilities);
 		AimAssist.Connect(runtime, capabilities);
 		Crosshair.Connect(runtime);
@@ -721,7 +718,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		Interlocked.Increment(ref _islandCatalogEpoch);
 		CancelCatalogRetry();
 		FunEventsPage.Disconnect();
-		CombatFeedback.Disconnect();
 		RoomMembersPage.Disconnect();
 		AimAssist.Disconnect();
 		Crosshair.Disconnect();
@@ -804,39 +800,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		{
 			RuntimeCommandResult runtimeCommandResult = await runtime.ExecuteAsync(new FeatureCommand("features.proofs", JsonSerializer.SerializeToElement(new { }), Capability.ReadOnly), CancellationToken.None);
             if(runtime!=_runtime||epoch!=_connectionEpoch)return;
-			if (!runtimeCommandResult.Succeeded)
+			if (!runtimeCommandResult.Succeeded || runtimeCommandResult.Applied is not { ValueKind: JsonValueKind.Array } proofs) return;
+			foreach (JsonElement item in proofs.EnumerateArray())
 			{
-				return;
-			}
-			JsonElement? applied = runtimeCommandResult.Applied;
-			if (!applied.HasValue)
-			{
-				return;
-			}
-			JsonElement valueOrDefault = applied.GetValueOrDefault();
-			if (valueOrDefault.ValueKind != JsonValueKind.Array)
-			{
-				return;
-			}
-			foreach (JsonElement item in valueOrDefault.EnumerateArray())
-			{
-				string text = Text(item, "featureId");
-				if (text != null && _toggleStates.TryGetValue(text, out FeatureToggleState value) && value.Enabled && !value.IsBusy)
-				{
-					string text2 = Text(item, "state") ?? "waiting";
-					string status = Text(item, "reason") ?? string.Empty;
-					FeatureToggleState featureToggleState;
-					if (text2 == "applied")
-					{
-						featureToggleState = new FeatureToggleState(Enabled: true, status, "已验证", IsSuccessful: true);
-					}
-					else
-					{
-						featureToggleState = ((!(text2 == "failed")) ? new FeatureToggleState(Enabled: true, status, "等待触发", IsSuccessful: false) : new FeatureToggleState(Enabled: true, status, "执行失败", IsSuccessful: false));
-					}
-					FeatureToggleState state = featureToggleState;
-					ApplyRememberedToggleState(text, state);
-				}
+				string? id = Text(item, "featureId");
+				if (id == null || !_toggleStates.TryGetValue(id, out var state) || !state.Enabled || state.IsBusy) continue;
+				string? result = Text(item, "state");
+				string status = Text(item, "reason") ?? string.Empty;
+				string label = result switch { "applied" => "已验证", "failed" => "执行失败", _ => "等待触发" };
+				bool successful = result == "applied";
+				if (state.Status != status || state.StateLabel != label || state.IsSuccessful != successful)
+					ApplyRememberedToggleState(id, new FeatureToggleState(true, status, label, successful));
 			}
 		}
 		catch
@@ -857,7 +831,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void RebuildFeatureModels()
     {
-        CaptureFeatureParameters();
+        // Only a model replacement needs drafts. A disk save uses the last valid values.
+        var previous = _restoringPreferences ? null : AllFeatures.ToDictionary(f => f.Descriptor.Id, StringComparer.Ordinal);
         DetachFeatureParameterObservers();
         _refreshingFeatureParameters = true;
         try
@@ -871,13 +846,21 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 var feature = new FeatureItemViewModel(item, _runtime, _capabilities, options, state,
                     source => { if (actionEpoch == _featureActionEpoch) RememberToggleState(source); }, PlayEnabledSound, _sponsorAccessGate, entityOverlayDistanceInput: EntityOverlayDistanceInput);
                 AttachExperience(feature);
-                RestoreFeatureParameters(feature);
+                if (previous != null && previous.TryGetValue(item.Id, out var old))
+                {
+                    var values = old.CaptureParameters();
+                    _preferences.Features[item.Id] = values;
+                    feature.RestoreParameters(values, old.IsSpin || old.ParameterInputs.Count > 0 ? old.CaptureParameterDrafts() : null);
+                }
+                else if (_preferences.Features.TryGetValue(item.Id, out var saved))
+                    feature.RestoreParameters(saved);
                 AllFeatures.Add(feature);
                 ObserveFeatureParameters(feature);
             }
         }
         finally { _refreshingFeatureParameters = false; }
         RefreshFeatures();
+        CatalogEditor = ActiveGenerator;
         RefreshOverlayItems();
     }
 
@@ -961,13 +944,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 		{
 			FeatureToggleState featureToggleState = source.CaptureToggleState();
 			_toggleStates[source.Descriptor.Id] = featureToggleState;
-            if(source.IsMagicBullet&&!_restoringPreferences&&!_refreshingFeatureParameters)
-            {
-                if(!_preferences.Features.TryGetValue(source.Descriptor.Id,out var parameters))
-                    _preferences.Features[source.Descriptor.Id]=parameters=new();
-                if(parameters.Boolean("targetTeammates")!=source.MagicTargetTeammates)
-                { parameters.Put("targetTeammates",source.MagicTargetTeammates);SchedulePreferencesSave(); }
-            }
 			OnPropertyChanged(nameof(ActiveFeaturesText));
             var current=AllFeatures.FirstOrDefault(item=>item.Descriptor.Id==source.Descriptor.Id&&item!=source);
             if(current!=null)current.ApplyExternalToggleState(featureToggleState);

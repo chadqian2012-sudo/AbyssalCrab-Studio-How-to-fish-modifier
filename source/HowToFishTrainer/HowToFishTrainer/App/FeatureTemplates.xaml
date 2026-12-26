@@ -1,41 +1,28 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:HowToFishTrainer.App" xmlns:core="clr-namespace:HowToFishTrainer.Core;assembly=HowToFishTrainer.Core">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:HowToFishTrainer.App">
   <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
       <app:PointDecorationConverter x:Key="PointDecorationConverter"/>
-      <Style x:Key="InactiveScrim" TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="{StaticResource BgBrush}"/>
-        <Setter Property="IsHitTestVisible" Value="False"/>
-        <Setter Property="Opacity" Value="0"/>
-        <Style.Triggers>
-          <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=IsActive}" Value="False">
-            <DataTrigger.EnterActions>
-              <BeginStoryboard>
-                <Storyboard>
-                  <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.5"
-                                   Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}"/>
-                </Storyboard>
-              </BeginStoryboard>
-            </DataTrigger.EnterActions>
-            <DataTrigger.ExitActions>
-              <BeginStoryboard>
-                <Storyboard>
-                  <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0"
-                                   Duration="{StaticResource MotionStatus}" EasingFunction="{StaticResource EaseSoft}"/>
-                </Storyboard>
-              </BeginStoryboard>
-            </DataTrigger.ExitActions>
-          </DataTrigger>
-        </Style.Triggers>
-      </Style>
-      <DataTemplate x:Key="ToggleTemplate">
+  <Style x:Key="BoundFeatureSwitch" TargetType="ToggleButton" BasedOn="{StaticResource FeatureSwitch}">
+    <Setter Property="IsChecked" Value="{Binding Enabled, Mode=TwoWay}"/>
+    <Setter Property="IsEnabled" Value="{Binding CanInteract}"/>
+    <Setter Property="AutomationProperties.Name" Value="{Binding Descriptor.Title, Mode=OneTime}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Margin" Value="14,0,0,0"/>
+  </Style>
+  <DataTemplate x:Key="ToggleTemplate">
+    <DockPanel Margin="0,6,0,0">
+      <ToggleButton DockPanel.Dock="Right" Style="{StaticResource BoundFeatureSwitch}"/>
+      <TextBlock VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{Binding Status}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}"/>
+    </DockPanel>
+  </DataTemplate>
+      <DataTemplate x:Key="SpinTemplate">
         <Grid Margin="0,6,0,0">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Grid.ColumnDefinitions>
             <ColumnDefinition/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <TextBlock FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource Muted}" Text="{Binding Status}" Visibility="{Binding IsStandardToggle, Converter={StaticResource BoolToVisibility}}"/>
-          <ToggleButton Grid.Column="1" Margin="14,0,0,0" Style="{StaticResource FeatureSwitch}" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanInteract}"/>
-            <Grid Visibility="{Binding IsSpin, Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding Status}" AutomationProperties.HelpText="{Binding Status}">
+          <ToggleButton Grid.Column="1" Style="{StaticResource BoundFeatureSwitch}"/>
+            <Grid ToolTip="{Binding Status}" AutomationProperties.HelpText="{Binding Status}">
               <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="108"/><ColumnDefinition Width="76"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <TextBlock Text="转速（圈/秒，2–30）" FontSize="10" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource Muted}" ToolTip="转速（圈/秒，2–30）"/>
@@ -152,107 +139,53 @@
         </Grid>
       </DataTemplate>
 
-<Style x:Key="FeatureEditorStyle" TargetType="{x:Type ContentControl}">
-                                <Setter Property="ContentTemplate" Value="{StaticResource ActionTemplate}"/>
-                                <Style.Triggers>
-                                  <DataTrigger Value="{x:Static core:FeatureControl.Toggle}" Binding="{Binding Content.Descriptor.Control, RelativeSource={RelativeSource Self}}">
-                                    <Setter Property="ContentTemplate" Value="{StaticResource ToggleTemplate}"/>
-                                  </DataTrigger>
-                                  <DataTrigger Value="{x:Static core:FeatureControl.Number}" Binding="{Binding Content.Descriptor.Control, RelativeSource={RelativeSource Self}}">
-                                    <Setter Property="ContentTemplate" Value="{StaticResource NumberTemplate}"/>
-                                  </DataTrigger>
-                                  <DataTrigger Value="{x:Static core:FeatureControl.Generator}" Binding="{Binding Content.Descriptor.Control, RelativeSource={RelativeSource Self}}">
-                                    <Setter Property="ContentTemplate" Value="{StaticResource GeneratorTemplate}"/>
-                                  </DataTrigger>
-                                  <DataTrigger Value="{x:Static core:FeatureControl.Coordinates}" Binding="{Binding Content.Descriptor.Control, RelativeSource={RelativeSource Self}}">
-                                    <Setter Property="ContentTemplate" Value="{StaticResource CoordinateTemplate}"/>
-                                  </DataTrigger>
-                                  <DataTrigger Value="True" Binding="{Binding Content.IsMagicBullet, RelativeSource={RelativeSource Self}}">
-                                    <Setter Property="ContentTemplate" Value="{StaticResource MagicBulletTemplate}"/>
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
+<app:FeatureTemplateSelector x:Key="FeatureEditorSelector"/>
+<app:FeatureTemplateSelector x:Key="FeatureCardSelector" Card="True"/>
+<DataTemplate x:Key="FeatureHeading">
+  <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding StateLabel}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+              <Style.Triggers>
+                <Trigger Property="Text" Value="待命"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                <DataTrigger Binding="{Binding VisualState}" Value="applied"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding VisualState}" Value="failed"><Setter Property="Foreground" Value="{StaticResource DangerBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding VisualState}" Value="busy"><Setter Property="Foreground" Value="{StaticResource AccentBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding VisualState}" Value="waiting"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="{Binding Descriptor.Title, Mode=OneTime}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" ToolTip="{Binding Descriptor.Description, Mode=OneTime}"/>
+  </DockPanel>
+</DataTemplate>
+<DataTemplate x:Key="SwitchCard">
+  <Border AutomationProperties.AutomationId="{Binding Descriptor.Id, Mode=OneTime}" AutomationProperties.HelpText="{Binding Descriptor.Description, Mode=OneTime}" Style="{StaticResource FeatureCardStyle}" Padding="18,17">
+    <DockPanel>
+      <ToggleButton DockPanel.Dock="Right" Style="{StaticResource BoundFeatureSwitch}"/>
+      <StackPanel VerticalAlignment="Center">
+        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FeatureHeading}"/>
+        <TextBlock x:Name="Detail" Text="{Binding Status}" Style="{StaticResource Muted}" Margin="0,5,0,0" LineHeight="19" FontSize="12"
+                   TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding Status}" Value="准备就绪">
+      <Setter TargetName="Detail" Property="Text" Value="{Binding Descriptor.Description, Mode=OneTime}"/>
+    </DataTrigger>
+    <Trigger SourceName="Detail" Property="Text" Value="">
+      <Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/>
+    </Trigger>
+  </DataTemplate.Triggers>
+</DataTemplate>
 <DataTemplate x:Key="FeatureCardTemplate">
-                      <Border AutomationProperties.AutomationId="{Binding Descriptor.Id}" Style="{StaticResource FeatureCardStyle}">
-                        <Grid>
-                          <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition/>
-                          </Grid.RowDefinitions>
-                          <Grid>
-                            <Grid.RowDefinitions>
-                              <RowDefinition Height="Auto"/>
-                              <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition/>
-                              <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                              <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding Descriptor.Title}"/>
-                              <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
-                                <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="9" Padding="8,3">
-                                  <TextBlock Foreground="{StaticResource AccentDarkBrush}" FontSize="9" FontWeight="SemiBold" Text="{Binding CapabilityLabel}"/>
-                                </Border>
-                                <TextBlock Text="内存实时" Style="{StaticResource Caption}" Margin="8,3,0,0"/>
-                              </StackPanel>
-                            </StackPanel>
-                            <Border Grid.Column="1" CornerRadius="10" Padding="9,4" VerticalAlignment="Top">
-                              <FrameworkElement.Style>
-                                <Style TargetType="{x:Type Border}">
-                                  <Setter Property="Background" Value="{StaticResource CardStateIdleBrush}"/>
-                                  <Style.Triggers>
-                                    <DataTrigger Value="busy" Binding="{Binding VisualState}">
-                                      <Setter Property="Background" Value="{StaticResource CardStateWaitBrush}"/>
-                                    </DataTrigger>
-                                    <DataTrigger Value="waiting" Binding="{Binding VisualState}">
-                                      <Setter Property="Background" Value="{StaticResource CardStateWaitBrush}"/>
-                                    </DataTrigger>
-                                    <DataTrigger Value="applied" Binding="{Binding VisualState}">
-                                      <Setter Property="Background" Value="{StaticResource CardStateAppliedBrush}"/>
-                                    </DataTrigger>
-                                    <DataTrigger Value="failed" Binding="{Binding VisualState}">
-                                      <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </FrameworkElement.Style>
-                              <TextBlock FontSize="9" FontWeight="SemiBold" Text="{Binding StateLabel}">
-                                <FrameworkElement.Style>
-                                  <Style TargetType="{x:Type TextBlock}">
-                                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                                    <Style.Triggers>
-                                      <DataTrigger Value="busy" Binding="{Binding VisualState}">
-                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
-                                      </DataTrigger>
-                                      <DataTrigger Value="waiting" Binding="{Binding VisualState}">
-                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
-                                      </DataTrigger>
-                                      <DataTrigger Value="applied" Binding="{Binding VisualState}">
-                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
-                                      </DataTrigger>
-                                      <DataTrigger Value="failed" Binding="{Binding VisualState}">
-                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
-                                      </DataTrigger>
-                                    </Style.Triggers>
-                                  </Style>
-                                </FrameworkElement.Style>
-                              </TextBlock>
-                            </Border>
-                            <Expander Grid.Row="1" Grid.ColumnSpan="2" Header="功能说明" FontSize="10" Margin="0,8,0,0"><TextBlock TextWrapping="Wrap" FontSize="10" Margin="0,4,0,0" Text="{Binding Descriptor.Description}">
-                              <FrameworkElement.Style>
-                                <Style BasedOn="{StaticResource Muted}" TargetType="{x:Type TextBlock}">
-                                  <Style.Triggers>
-                                    <DataTrigger Value="" Binding="{Binding Descriptor.Description}">
-                                      <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </FrameworkElement.Style>
-                            </TextBlock></Expander>
-                          </Grid>
-                          <ContentControl Grid.Row="1" Content="{Binding}" Style="{StaticResource FeatureEditorStyle}"/>
-                        </Grid>
-                      </Border>
-                    </DataTemplate>
+  <Border AutomationProperties.AutomationId="{Binding Descriptor.Id, Mode=OneTime}" AutomationProperties.HelpText="{Binding Descriptor.Description, Mode=OneTime}" Style="{StaticResource FeatureCardStyle}">
+    <StackPanel>
+      <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FeatureHeading}"/>
+      <TextBlock Text="{Binding Descriptor.Description, Mode=OneTime}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxHeight="40" LineHeight="19" TextTrimming="CharacterEllipsis" ToolTip="{Binding Descriptor.Description, Mode=OneTime}" Margin="0,6,0,0"/>
+      <ContentPresenter Content="{Binding}" ContentTemplateSelector="{StaticResource FeatureEditorSelector}"/>
+    </StackPanel>
+  </Border>
+</DataTemplate>
 </ResourceDictionary>

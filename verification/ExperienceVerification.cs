@@ -253,6 +253,13 @@ static class ExperienceVerification
         if(!codeOnly){var app=new App();app.InitializeComponent();}
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         string root=args[0],folder=Path.Combine(root,"verification","experience-fixture-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
+        var legacyPanel = new ExperienceSettings();
+        legacyPanel.OverlayPanels.Add(new OverlayPanel { Shortcuts = new() {
+            new("feature","combat.feedback.configure"), new("page","journal.fishing"), new("page","战斗"),
+            new("teleport","journal.fishing","自定义"), new("preset","combat.feedback") } });
+        var kept = ExperienceSettingsStore.Parse(JsonSerializer.Serialize(legacyPanel)).OverlayPanels.Single().Shortcuts;
+        Check(kept.SequenceEqual(legacyPanel.OverlayPanels[0].Shortcuts.Skip(2)),
+            "Retired feature shortcuts are removed while real categories and same-name user presets and points survive");
         VerifySpawnQuantities(folder);
         VerifyGullChallenge(folder);
         Await(VerifySlowWaveTransport());

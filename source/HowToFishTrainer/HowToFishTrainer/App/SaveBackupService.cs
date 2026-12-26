@@ -29,9 +29,19 @@ public sealed class SaveBackupService
     public static string DefaultSaveRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "Dazed Games", "How to Fish", "Saves");
     private readonly string _backups;
     private readonly Func<bool> _gameRunning;
+    private readonly string? _writerLockPath;
     private readonly object _gate = new();
-    public SaveBackupService(string backups, Func<bool>? gameRunning = null)
-    { _backups = Root(backups); _gameRunning = gameRunning ?? IsGameRunning; }
+    public SaveBackupService(string backups, Func<bool>? gameRunning = null, string? writerLockPath = null)
+    { _writerLockPath = writerLockPath; _backups = Root(backups); _gameRunning = gameRunning ?? IsGameRunning; }
+    private FileStream? AcquireWriterLease()
+    {
+        if (_writerLockPath == null) return null;
+        NoLinks(_writerLockPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(_writerLockPath)!);
+        try { return new FileStream(_writerLockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33)
+        { throw new IOException("另一个窗口正在使用手记或存档备份，请关闭后再试。", e); }
+    }
     public static bool IsGameRunning()
     {
         try { var processes = Process.GetProcessesByName("How to Fish"); try { return processes.Length != 0; } finally { foreach (var p in processes) p.Dispose(); } }
@@ -71,44 +81,51 @@ public sealed class SaveBackupService
         return files.Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
-    private static byte[] ReadNonBlocking(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var memory = new MemoryStream();
-        var buffer = new byte[81920]; int count;
-        while ((count = stream.Read(buffer, 0, buffer.Length)) != 0)
-        {
-            if (memory.Length + count > 64 * 1024 * 1024) throw new IOException("存档在读取过程中超出上限");
-            memory.Write(buffer, 0, count);
-        }
-        return memory.ToArray();
-    }
+    private static FileStream OpenNonBlocking(string path)
+        => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1);
     private Dictionary<string, byte[]> Snapshot(string saveRoot, bool allowEmpty = false)
         => Snapshot(saveRoot, allowEmpty, out _);
     private Dictionary<string, byte[]> Snapshot(string saveRoot, bool allowEmpty, out string sourceSignature)
     {
-        var files = SaveFiles(saveRoot, allowEmpty);
+        string root = Root(saveRoot);
+        var files = SaveFiles(root, allowEmpty);
         var result = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         long totalBytes = 0;
         var stamps = files.ToDictionary(f => f, f => (Length: new FileInfo(f).Length, Written: File.GetLastWriteTimeUtc(f)));
         foreach (var path in files)
         {
-            byte[] bytes = ReadNonBlocking(path); totalBytes += bytes.LongLength;
+            long length = stamps[path].Length;
+            if (length > 64 * 1024 * 1024) throw new IOException("存档在读取过程中超出上限");
+            totalBytes += length;
             if (totalBytes > 256L * 1024 * 1024) throw new IOException("存档在读取过程中总量超出 256 MB 上限");
-            result.Add(Path.GetRelativePath(Root(saveRoot), path), bytes);
+            using var stream = OpenNonBlocking(path);
+            byte[] bytes = GC.AllocateUninitializedArray<byte>((int)length);
+            stream.ReadExactly(bytes);
+            if (stream.ReadByte() != -1) throw new IOException("存档正在写入，请稍后重试备份");
+            result.Add(Path.GetRelativePath(root, path), bytes);
         }
-        if (!files.SequenceEqual(SaveFiles(saveRoot, allowEmpty), StringComparer.OrdinalIgnoreCase)
+        if (!files.SequenceEqual(SaveFiles(root, allowEmpty), StringComparer.OrdinalIgnoreCase)
             || stamps.Any(p => (new FileInfo(p.Key).Length, File.GetLastWriteTimeUtc(p.Key)) != p.Value))
             throw new IOException("存档正在写入，请稍后重试备份");
         // Sharing must not block the game's atomic save replacement. A second content pass
         // plus metadata/file-set checks rejects a changing snapshot without locking the game.
+        Span<byte> buffer = new byte[(int)Math.Min(totalBytes, 64 * 1024)];
         foreach (var path in files)
-            if (Hash(ReadNonBlocking(path)) != Hash(result[Path.GetRelativePath(Root(saveRoot), path)]))
-                throw new IOException("存档内容正在更改，请稍后重试备份");
-        if (!files.SequenceEqual(SaveFiles(saveRoot, allowEmpty), StringComparer.OrdinalIgnoreCase)
+        {
+            using var stream = OpenNonBlocking(path);
+            ReadOnlySpan<byte> remaining = result[Path.GetRelativePath(root, path)];
+            while (!remaining.IsEmpty)
+            {
+                var chunk = buffer[..Math.Min(buffer.Length, remaining.Length)];
+                stream.ReadExactly(chunk);
+                if (!chunk.SequenceEqual(remaining[..chunk.Length])) throw new IOException("存档内容正在更改，请稍后重试备份");
+                remaining = remaining[chunk.Length..];
+            }
+            if (stream.ReadByte() != -1) throw new IOException("存档内容正在更改，请稍后重试备份");
+        }
+        if (!files.SequenceEqual(SaveFiles(root, allowEmpty), StringComparer.OrdinalIgnoreCase)
             || stamps.Any(p => (new FileInfo(p.Key).Length, File.GetLastWriteTimeUtc(p.Key)) != p.Value))
             throw new IOException("存档在复核过程中发生变化，请稍后重试备份");
-        string root = Root(saveRoot);
         sourceSignature = string.Join("|", files.Select(f => $"{Path.GetRelativePath(root, f)}:{stamps[f].Length}:{stamps[f].Written.Ticks}"));
         return result;
     }
@@ -136,7 +153,7 @@ public sealed class SaveBackupService
         finally { if (System.IO.Directory.Exists(staging) && Under(staging, _backups)) { NoLinks(staging); System.IO.Directory.Delete(staging, true); } }
     }
     public SaveBackupEntry Create(string root, string reason = "手动备份")
-    { lock (_gate) { var snapshot = Snapshot(root, false, out string signature); return Persist(root, snapshot, reason) with { SourceSignature = signature }; } }
+    { lock (_gate) { using var lease = AcquireWriterLease(); var snapshot = Snapshot(root, false, out string signature); return Persist(root, snapshot, reason) with { SourceSignature = signature }; } }
     public IReadOnlyList<SaveBackupEntry> List()
     {
         NoLinks(_backups); if (!System.IO.Directory.Exists(_backups)) return Array.Empty<SaveBackupEntry>();
@@ -172,6 +189,7 @@ public sealed class SaveBackupService
     {
         lock (_gate)
         {
+            using var lease = AcquireWriterLease();
             if (_gameRunning()) throw new IOException("请完全退出 How to Fish 后再恢复存档");
             entry = ReadEntry(entry.Directory);
             if (entry.Manifest.Files.Count == 0) throw new IOException("此恢复前副本为空，没有可恢复的文件");

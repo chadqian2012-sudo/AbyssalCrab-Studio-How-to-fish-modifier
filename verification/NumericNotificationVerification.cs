@@ -45,13 +45,8 @@ static class NumericNotificationVerification
                 && FeatureItemViewModel.TrySpinSpeed("2", out _) && FeatureItemViewModel.TrySpinSpeed("30", out _)
                 && !FeatureItemViewModel.TrySpinSpeed("1,99", out _) && !FeatureItemViewModel.TrySpinSpeed("30,01", out _),
                 "Spin speed accepts localized decimals and both endpoints of 2–30 revolutions per second");
-            using var journal = new FishingViewModel(gameRunning: () => false, startTimer: false);
-            journal.BeginSession();
-            journal.SpeciesText = "Test fish";
-            journal.WeightText = "2,75";
-            journal.AddCatch();
-            Check(journal.WeightError == "" && journal.Catches.Count == 1 && journal.Catches[0].WeightKg == 2.75,
-                "The journal accepts and records the same localized weight displayed by its editor");
+            Check(typeof(NumericInput).Assembly.GetType("HowToFishTrainer.App.FishingViewModel") == null,
+                "The trainer excludes the standalone fishing journal model");
             var quantity = new NumericInput("count", 2, 1, 10, true) { Text = "2,5" };
             Check(quantity.HasError && quantity.Value == 2, "An integer-only field rejects a localized fractional count");
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");

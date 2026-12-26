@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -47,6 +48,19 @@ static class JournalTransactionReviewVerification
         object? timing = null;
         try
         {
+            var culture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                using var journal = new FishingViewModel(gameRunning: () => false, startTimer: false);
+                journal.BeginSession();
+                journal.SpeciesText = "Test fish";
+                journal.WeightText = "2,75";
+                journal.AddCatch();
+                Check(journal.WeightError == "" && journal.Catches.Count == 1 && journal.Catches[0].WeightKg == 2.75,
+                    "The journal accepts and records the same localized weight displayed by its editor");
+            }
+            finally { CultureInfo.CurrentCulture = culture; }
             string journalPath = Path.Combine(folder, "version-compatibility.json");
             const string validJournal = "{\"Version\":1,\"LastNote\":\"previous\"}";
             const string futureJournal = "{\"Sessions\":{},\"Version\":2}";
@@ -81,6 +95,32 @@ static class JournalTransactionReviewVerification
             try { backups.Restore(savedEntry, saveRoot); } catch (IOException) when (gameChecks == 3) { restoreInterrupted = true; }
             Check(restoreInterrupted && File.Exists(savePath) && File.ReadAllText(savePath) == World("original"),
                 "An interrupted restore from a forward-slash manifest puts the original account save back");
+
+            using (var vm = new FishingViewModel(Path.Combine(folder, "restore-confirmation"), saveRoot, () => false, false))
+            {
+                string approved = World(new string('a', 65537));
+                File.WriteAllText(savePath, approved);
+                Await(vm.CreateBackupAsync());
+                var chosen = vm.SelectedBackup!;
+                File.WriteAllText(savePath, World("newer"));
+                Await(vm.CreateBackupAsync());
+                var newer = vm.SelectedBackup!;
+                vm.SelectedBackup = chosen;
+                Await(vm.RestoreSelectedAsync((_, _) => false));
+                Check(!vm.Busy && vm.Backups.Count == 2 && File.ReadAllText(savePath) == World("newer"),
+                    "Cancelling a restore releases the editor without touching the save or creating a recovery backup");
+                vm.AutoBackup = true;
+                Await(vm.RestoreSelectedAsync((entry, root) =>
+                {
+                    Await(vm.TickAsync(DateTimeOffset.UtcNow));
+                    vm.SelectedBackup = newer;
+                    vm.SaveRoot = folder;
+                    return entry == chosen && root == saveRoot && vm.SaveRoot == saveRoot && vm.Busy;
+                }));
+                Check(!vm.Busy && vm.Backups.Count == 3 && File.ReadAllText(savePath) == approved &&
+                    File.ReadAllText(Path.Combine(vm.Backups[0].Directory, "data", "123", "World.txt")) == World("newer"),
+                    "A timer tick and selection change during confirmation cannot redirect a restore or its recovery copy");
+            }
 
             Check(ThreadPool.SetMinThreads(1, minIo) && ThreadPool.SetMaxThreads(1, maxIo), "Fixture can deterministically hold the only thread-pool worker");
             void PendingSignature(string name, Action<FishingViewModel, string> change, Action<FishingViewModel, string> verify)

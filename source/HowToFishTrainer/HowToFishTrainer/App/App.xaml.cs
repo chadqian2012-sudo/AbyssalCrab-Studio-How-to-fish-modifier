@@ -25,7 +25,7 @@ public partial class App : Application
 		// 在创建任何窗口之前决定外观档：窗口一建就会读到 Motion*/Glass* token，之后再换就来不及了。
 		ApplyMotionPreference();
 		ApplyMaterialTier();
-		if (!e.Args.Contains("--ui-preview", StringComparer.OrdinalIgnoreCase) && !TryEnterSingleInstance(out bool activatedExisting))
+		if (!ProductIdentity.IsPreview && !TryEnterSingleInstance(out bool activatedExisting))
 		{
 			if (!activatedExisting)
 				MessageBox.Show("另一份修改器正在启动、退出，或是旧版本。请等它启动或退出后再打开；切换版本前请先退出旧版。", "AbyssalCrab Studio", MessageBoxButton.OK, MessageBoxImage.Information);

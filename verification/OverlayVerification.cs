@@ -122,11 +122,21 @@ static class OverlayVerification
         Select(vm, "钓鱼"); vm.FlushPreferences();
         Check(store.Value.Features[move.Descriptor.Id].Number("value") == 2.5 && store.Value.Features[spin.Descriptor.Id].Number("spinSpeed") == 7.25,
             "Persistence captures offscreen feature last-valid values");
-        var item = Feature(vm, "generation.item"); item.SelectedOption = item.Options.Single(p => p.Id == 11);
-        item.SelectedSight = item.SelectedOption.Sights.Single(); item.QuantityInput.Text = "3"; item.QuantityInput.Text = "-";
+        var item = Feature(vm, "generation.item"); item.SearchText = "  1  ";
+        Select(vm, "物品生成");
+        Check(vm.CatalogEditor == item && vm.ActiveGenerator == item && vm.DisplayFeatures.Count == 0,
+            "Catalog uses only its dedicated editor");
+        var oldOption = item.FilteredOptions.Single();
+        Check(oldOption.Id == 11 && ReferenceEquals(item.SelectedOption, oldOption), "Partial numeric ID search selects the matching item after trimming");
+        item.SelectedSight = oldOption.Sights.Single(); item.QuantityInput.Text = "3"; item.QuantityInput.Text = "-";
+        Select(vm, "世界传送");
+        Check(vm.ActiveGenerator == null && vm.CatalogEditor == item && vm.IsTeleportPage,
+            "Leaving the catalog retains its editor without an active generator");
         runtime.CatalogRevision++; vm.RefreshCatalogCommand.Execute(null); Pump();
+        Select(vm, "物品生成");
         Check(ReferenceEquals(item, Feature(vm, "generation.item")) && ReferenceEquals(move, Feature(vm, move.Descriptor.Id)), "Catalog refresh keeps generator and ordinary feature instances");
-        Check(item.SelectedOption?.Id == 11 && item.SelectedOption.Name.EndsWith("1") && item.SelectedSight?.Id == "scope" && item.QuantityInput.Text == "-",
+        Check(item.SelectedOption?.Id == 11 && item.SelectedOption.Name.EndsWith("1") && item.SelectedSight?.Id == "scope" && item.QuantityInput.Text == "-"
+            && !ReferenceEquals(oldOption, item.SelectedOption) && ReferenceEquals(item.FilteredOptions.Single(), item.SelectedOption),
             "Catalog refresh remaps selected IDs and preserves unfinished generator drafts");
         Check(!item.CanGenerate || item.QuantityInput.HasError, "Invalid generator quantity remains invalid after catalog refresh");
         int before = runtime.Commands.Count; item.ExecuteCommand.Execute(null); Pump();
@@ -136,6 +146,16 @@ static class OverlayVerification
         Check(new[] { spin, magic }.All(feature => vm.SelectedOverlayPanel!.Items.Any(shortcut =>
             ReferenceEquals(shortcut.SourceFeature, feature) && shortcut.Feature == null && shortcut.Kind == "feature" && shortcut.ActionLabel == "打开设置")),
             "Complex-feature shortcuts expose the shared status without adding a second editor or activation action");
+        Select(vm, "鱼类生成");
+        var fish = Feature(vm, "generation.fish");
+        Check(vm.CatalogEditor == fish && vm.ActiveGenerator == fish, "Changing catalogs replaces the editor");
+        Select(vm, "幸运娱乐");
+        vm.Disconnect();
+        Check(vm.CatalogEditor == null, "Disconnect releases the hidden catalog and its former client");
+        vm.Connect(new OverlayFixtureRuntime(), CapabilityMatrix.For(SessionMode.Host, false)); Pump();
+        Select(vm, "鱼类生成");
+        Check(vm.CatalogEditor == Feature(vm, "generation.fish") && vm.CatalogEditor != fish,
+            "The reopened catalog uses the new session");
         Close(vm);
     }
 
@@ -282,6 +302,13 @@ static class OverlayVerification
         var offlineFeature = restarted.SelectedOverlayPanel.Items.Single(i => i.Kind == "feature");
         Check(offlineFeature.IsAvailable && offlineFeature.SourceFeature is { CanInteract: false },
             "An offline shortcut remains a valid reference while its shared feature reports that execution is unavailable");
+        var links = restarted.SelectedOverlayPanel.Items;
+        restarted.TeleportPoints.Add(point);
+        Check(links.Single(i => i.Kind == "teleport").IsAvailable, "Restoring a missing destination reactivates its exact shortcut");
+        restarted.TeleportPoints[restarted.TeleportPoints.IndexOf(point)] = new("Other", point.Name, 10, 20, 30);
+        restarted.Presets.Clear();
+        Check(links.Count == 3 && links.Where(i => i.Kind != "feature").All(i => !i.IsAvailable) && ReferenceEquals(links[0], offlineFeature),
+            "Changing a point's group and resetting presets disables their links without rebuilding unrelated editors");
         Close(restarted);
         vm.SelectedTeleportPoint = point; vm.PointName = "Harbor"; vm.SavePointCommand.Execute(null);
         Check(first.Shortcuts.Any(i => i.Kind == "teleport" && i.Key == "Harbor") && !first.Shortcuts.Any(i => i.Key == "Camp"), "Teleport rename updates every pinned reference");
@@ -372,7 +399,10 @@ static class OverlayVerification
         vm.CurrentYInput.Text = "-";
         int changes = 0; bool onlyAdds = true;
         vm.TeleportPoints.CollectionChanged += (_, args) => { changes++; onlyAdds &= args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add; };
+        // The initial list is in memory only. Importing its own contents must not write anything.
+        var pointsFile = Path.Combine(Path.GetDirectoryName(path)!, "teleport-points.json");
         int imported = vm.ImportTeleportPoints(vm.ExportTeleportPoints()); Pump();
+        Check(!File.Exists(pointsFile), "An all-duplicate import never creates a points file");
         Check(imported == 0 && changes == 0 && ReferenceEquals(vm.SelectedTeleportPoint, point) && ReferenceEquals(list.SelectedItem, point)
             && ReferenceEquals(vm.SelectedOverlayPanel.Items.Single(), shortcut) && vm.CurrentYInput.Text == "-",
             "Duplicate teleport import preserves selection, existing shortcut objects and unfinished coordinate drafts without collection changes");
@@ -383,10 +413,11 @@ static class OverlayVerification
         changes = 0; onlyAdds = true;
         imported = vm.ImportTeleportPoints(addition); Pump();
         Check(imported == 1 && changes == 1 && onlyAdds && vm.TeleportPoints.Count == 2 && ReferenceEquals(vm.TeleportPoints[0], point)
+            && ReferenceEquals(vm.SelectedOverlayPanel.Items.Single(), shortcut)
             && ReferenceEquals(vm.SelectedTeleportPoint, point) && ReferenceEquals(list.SelectedItem, point) && vm.CurrentYInput.Text == "-",
-            "Mixed teleport import appends only the new point while preserving the existing point, selection and draft");
+            "Mixed teleport import appends only the new point while preserving the existing point, shortcut, selection and draft");
         var restarted = new MainViewModel(new SilentToggleSound(), preferencesStore: store, experiencePath: path);
-        Check(restarted.TeleportPoints.Count == 2 && restarted.TeleportPoints.Select(p => (p.Group, p.Name, p.X, p.Y, p.Z))
+        Check(File.Exists(pointsFile) && restarted.TeleportPoints.Count == 2 && restarted.TeleportPoints.Select(p => (p.Group, p.Name, p.X, p.Y, p.Z))
             .SequenceEqual(vm.TeleportPoints.Select(p => (p.Group, p.Name, p.X, p.Y, p.Z))),
             "Merged teleport points persist with original duplicate coordinates and the new point's exact values");
         BindingOperations.ClearAllBindings(list); list.ItemsSource = null;

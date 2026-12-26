@@ -21,8 +21,8 @@
   </UserControl.Resources>
   <Border Style="{StaticResource FeatureCardStyle}" MinHeight="0" Padding="18" Margin="0,0,8,12">
     <StackPanel>
-      <TextBlock Text="角色手感与常用参数" FontSize="17" FontWeight="SemiBold"/>
-      <TextBlock Text="拖动滑块或输入小数，点击应用后生效。重置只恢复输入默认值。" Style="{StaticResource Muted}" FontSize="10" Margin="0,4,0,10"/>
+      <TextBlock Text="角色手感" FontSize="17" FontWeight="SemiBold"/>
+      <TextBlock Text="点击应用后生效，重置只更改输入值。" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,14"/>
       <ItemsControl ItemsSource="{Binding FeelFeatures}">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid>
           <UniformGrid.Style><Style TargetType="UniformGrid">
@@ -32,16 +32,24 @@
         </UniformGrid></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border AutomationProperties.AutomationId="{Binding Descriptor.Id}" Background="{DynamicResource FieldBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="12" Padding="11" Margin="0,0,10,6">
+            <Border AutomationProperties.AutomationId="{Binding Descriptor.Id}" Background="{StaticResource AccentTintBrush}" CornerRadius="12" Padding="14,12" Margin="0,0,10,0">
               <StackPanel>
-                <DockPanel><TextBlock Text="{Binding Descriptor.Title}" FontWeight="SemiBold"/><Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="重置" Command="{Binding ResetParametersCommand}" Padding="10,3"/></DockPanel>
+                <DockPanel><TextBlock Text="{Binding Descriptor.Title}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/><Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="重置" Command="{Binding ResetParametersCommand}" Padding="9,4" ToolTip="恢复输入框默认值"/></DockPanel>
                 <Grid Margin="0,9,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="85"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Slider Style="{StaticResource FeelSlider}" Minimum="{Binding ValueInput.Minimum}" Maximum="{Binding ValueInput.Maximum}" Value="{Binding ValueInput.Value,Mode=OneWay}" ValueChanged="FeelSlider_ValueChanged" VerticalAlignment="Top" Margin="0,3,9,0" ToolTip="{Binding ValueInput.RangeDescription}"/>
                   <app:NumericInputBox Grid.Column="1" Input="{Binding ValueInput}"><app:NumericInputBox.Resources><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Padding" Value="8,5"/><Setter Property="FontSize" Value="12"/></Style></app:NumericInputBox.Resources></app:NumericInputBox>
-                  <Button Grid.Column="2" Content="应用" Command="{Binding ExecuteCommand}" IsEnabled="{Binding CanInteract}" Style="{StaticResource PrimaryButton}" Margin="7,0,0,0" VerticalAlignment="Top" Padding="10,6"/>
+                  <Button Grid.Column="2" Content="应用" Command="{Binding ExecuteCommand}" IsEnabled="{Binding CanInteract}" Style="{StaticResource PrimaryButton}" Margin="7,0,0,0" VerticalAlignment="Top" Padding="14,8"/>
                 </Grid>
-                <TextBlock Text="{Binding ValueInput.RangeDescription}" Style="{StaticResource Muted}" FontSize="10" Margin="0,5,0,0"/>
-                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock Text="{Binding ValueInput.RangeDescription}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0"/>
+                <TextBlock Text="{Binding Status}" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Status}" Value="准备就绪"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
               </StackPanel>
             </Border>
           </DataTemplate>

@@ -1,5 +1,13 @@
 # 构建指南 | Build Guide
 
+## 从 r33 构建移除战斗反馈的版本
+
+准备 r33 合并版的构建输入。独立钓鱼手记沿用原有数据和可选的 Rust 库。修改器使用 r33 的 Core 和下列命令生成的 Runtime；随后运行原有的 Windows 单文件发布命令。
+
+```powershell
+& '.\build\Build-TargetOptions.ps1' -RemoveFeedback -ParentRuntimePath '<r33>/HowToFishTrainer.Runtime.dll' -DotnetPath '<SDK>/dotnet.exe' -GameManagedDirectory '<game>/How to Fish_Data/Managed' -DnlibPath '<dnlib>/dnlib.dll'
+```
+
 ## r33 大陀螺使用每秒 30 圈的上限
 
 从 r32 的 Core 和 Runtime 生成配套程序集，再用下文的单文件发布命令构建桌面程序。构建脚本会核对父版本，并将修改记录写入 `build/staging/spin-speed/runtime-audit.json`。
@@ -127,7 +135,7 @@ The standalone journal project is `source/AnglerCompanion/AnglerCompanion.csproj
 
 ## 手记默认使用 C#，可开启 Rust 对照 | Optional Rust journal comparison
 
-Rust 手记库独立构建。用 Windows x64 MSVC Rust 工具链运行以下命令，再构建独立手记或用上面的发布入口构建桌面程序。两个项目都会内嵌已生成的手记库。
+Rust 手记库独立构建。用 Windows x64 MSVC Rust 工具链运行以下命令，再构建独立手记，生成的手记库会内嵌到独立程序中。
 
 ```powershell
 & '.\build\Build-JournalNative.ps1' -CargoPath '<cargo>\cargo.exe'
@@ -136,17 +144,17 @@ Rust 手记库独立构建。用 Windows x64 MSVC Rust 工具链运行以下命�
 
 从设置了 `ABYSSALCRAB_JOURNAL_RUST=1` 的进程启动程序，即可对照 Rust 校验场次与鱼获的关联、按场次和时间筛选排序。缺少库或加载失败时自动使用 C#。清除此变量后重新启动即可回到 C#。JSON 读写、原子保存、备份与按当前语言比较文字由 C# 执行。
 
-Build the optional journal library with the Windows x64 MSVC Rust toolchain before building either app. Launch the app with `ABYSSALCRAB_JOURNAL_RUST=1` to opt in to Rust link validation and session/time ordering. Both apps fall back to C# if the library is unavailable.
+Build the optional journal library with the Windows x64 MSVC Rust toolchain before building the independent fishing journal. Launch the journal with `ABYSSALCRAB_JOURNAL_RUST=1` to opt in to Rust link validation and session/time ordering. The journal falls back to C# if the library is unavailable.
 
 ### 同一批手记可以复跑三组对照
 
-在仓库根目录执行下面的 PowerShell。将 `$oldApp` 指向从 r30 提取的桌面程序集目录。当前桌面程序需先用 Release 配置构建，并内嵌上一步生成的手记库。两份运行器分别加载旧版和候选程序集。每次复测使用新的输出目录。
+在仓库根目录执行下面的 PowerShell。将 `$oldApp` 指向从 r30 提取的桌面程序集目录。当前独立手记需先用 Release 配置构建，并内嵌上一步生成的手记库。两份运行器分别加载旧版和候选程序集。每次复测使用新的输出目录。
 
 ```powershell
 $oldApp = (Resolve-Path '<r30 App directory>').Path
 $project = 'verification/journal-comparison/JournalComparison.csproj'
 $run = Join-Path $PWD ('build/journal-check-' + [guid]::NewGuid().ToString('N'))
-dotnet build $project -t:Rebuild -c Release "-p:AppDirectory=$oldApp" -o "$run/old"
+dotnet build $project -t:Rebuild -c Release "-p:AppDirectory=$oldApp" -p:JournalAssembly=HowToFishTrainer -o "$run/old"
 dotnet build $project -t:Rebuild -c Release -o "$run/new"
 $before = "$run/old/JournalComparison.dll"
 $after = "$run/new/JournalComparison.dll"

@@ -17,19 +17,7 @@ public partial class FishingWindow : Window
     { _model = model; _ownsModel = ownsModel; InitializeComponent(); DataContext = model; Tabs.SelectedIndex = tab; Loaded += LoadedWindow; }
     private async void LoadedWindow(object sender, RoutedEventArgs e)
     { Loaded -= LoadedWindow; await _model.RefreshBackupsAsync(); await _model.ReadCodexAsync(); }
-    public void SelectTab(int tab) { Tabs.SelectedIndex = tab; }
     private void Finish_Click(object sender, RoutedEventArgs e) { _model.FinishSession("手动结束"); Tabs.SelectedIndex = 2; }
-    private void ChooseRoot_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFolderDialog { Title = "选择 How to Fish 的 Saves 目录" };
-        if (dialog.ShowDialog(this) == true) _model.SaveRoot = dialog.FolderName;
-    }
-    private async void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        if (_model.SelectedBackup == null || !_model.CanEdit) return;
-        if (MessageBox.Show(this, $"恢复此备份？\n\n{_model.SelectedBackup.Display}\n\n目标：{_model.SaveRoot}\n\n同名存档将被覆盖，其余存档保留。恢复前会自动保存当前磁盘存档副本。请完全退出游戏。", "确认恢复存档", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK)
-            await _model.RestoreSelectedAsync();
-    }
     private void DeleteCatch_Click(object sender, RoutedEventArgs e)
     {
         if (_model.SelectedCatch != null && MessageBox.Show(this, "删除选中的鱼获记录？统计会重新计算。", "删除日志", MessageBoxButton.OKCancel) == MessageBoxResult.OK) _model.DeleteSelectedCatch();

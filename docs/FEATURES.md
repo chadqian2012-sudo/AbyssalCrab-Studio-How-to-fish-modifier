@@ -1,5 +1,7 @@
 # 功能指南 | Feature Guide
 
+「武器战斗」已移除连杀热潮与战斗反馈。「钓鱼辅助」中的日志、图鉴和每局回顾改用独立的钓鱼手记。修改器的「解锁中心 → 管理存档备份」直接打开备份窗口，原有备份可继续使用。
+
 ## 标注投影和辅助瞄准选敌可以分别切换
 
 在「武器战斗 → 实体标注」选择「Rust 三维投影」或「Rust 辅助瞄准筛选与排序」，再点「应用标注设置」。两个选项默认关闭，可以单独开启，也可以配合已有的三种线条绘制方式。状态栏会显示本次成功应用的选择。取消对应勾选并再次应用，即恢复该项 C# 实现。预设与重启保存选择，新游戏进程需要手动应用。
@@ -58,7 +60,7 @@ Decimal fields accept a dot or the current Windows decimal separator. For exampl
 
 右键菜单提供显示主窗口、音效、游戏悬浮窗、玻璃材质、紧急停用和退出。音效、悬浮窗及材质复用现有设置。选择「退出修改器」才保存退出前设置、停用持续功能、断开并退出；手记正在备份或恢复时需等待任务完成。图标是否放在箭头折叠区由 Windows 决定。没有新增开机自启。
 
-Startup shows the window and a notification-area icon. Closing the window keeps the connection and enabled features running. Left-click the tray icon or launch the same version again to restore it. The context menu reuses sound, game overlay and material settings, and offers emergency disable and Exit. Exit saves the pre-exit switches before disabling continuous effects and disconnecting. Active journal operations must finish first. Windows controls notification-area icon placement; this change does not enable startup at sign-in.
+Startup shows the window and a notification-area icon. Closing the window keeps the connection and enabled features running. Left-click the tray icon or launch the same version again to restore it. The context menu reuses sound, game overlay and material settings, and offers emergency disable and Exit. Exit saves the pre-exit switches before disabling continuous effects and disconnecting. Active save backup or restore operations must finish first. Windows controls notification-area icon placement; this change does not enable startup at sign-in.
 
 ## r24 可以查看实际锁定目标，也可以打一轮飞靶 | Lock indicators and gull challenge
 

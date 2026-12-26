@@ -40,10 +40,11 @@ public sealed class ExperienceSettings
     public string OverlayHotkey { get; set; } = "Home";
     public List<OverlayPanel> OverlayPanels { get; set; } = new();
     public string? SelectedOverlayPanelId { get; set; }
+    public string? BackupSaveRoot { get; set; }
+    public bool BackupAutomatically { get; set; }
     public string SpinCurve { get; set; } = "固定";
     public int RefillLimit { get; set; } = 3;
     public AnimalCountSettings AnimalCounts { get; set; } = new();
-    public CombatFeedbackOptions CombatFeedback { get; set; } = new();
 }
 
 // A dedicated file keeps collections/presets separate from per-field numeric drafts.
@@ -76,10 +77,10 @@ public sealed class ExperienceSettingsStore
             .DistinctBy(p => p.Id, StringComparer.Ordinal).Take(50).ToList();
         foreach (var panel in value.OverlayPanels)
             panel.Shortcuts = (panel.Shortcuts ?? new()).Where(p => p != null && p.Kind is "feature" or "page" or "teleport" or "preset"
+                && !(p.Kind is "feature" or "page" && p.Key is "combat.feedback" or "combat.feedback.configure" or "journal.fishing")
                 && !string.IsNullOrWhiteSpace(p.Key) && p.Key.Length <= 256 && p.Group != null && p.Group.Length <= 256).Distinct().Take(200).ToList();
         if (value.RefillLimit < 1 || value.RefillLimit > 20) value.RefillLimit = 3;
         value.AnimalCounts??=new();
-        value.CombatFeedback ??= new();
         if (value.SpinCurve is not ("固定" or "缓慢加速" or "脉冲")) value.SpinCurve = "固定";
         return value;
     }

@@ -14,7 +14,7 @@ public static class UiMotion
     public static Duration Release => For(160);
     public static Duration Focus => For(140);
     public static Duration Select => For(250);
-    public static Duration Page => For(210);
+    public static Duration Page => For(135);
     public static Duration Switch => For(190);
     public static Duration Status => For(150);
     public static Duration Expand => For(210);

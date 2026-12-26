@@ -48,7 +48,16 @@
                 <Button Content="×" Command="{Binding RemoveCommand}" Style="{StaticResource IconButton}" Foreground="{DynamicResource MutedBrush}" Width="28" Height="28" ToolTip="从面板移除" AutomationProperties.Name="从面板移除快捷项"/>
               </StackPanel>
             </Grid>
-            <ContentControl Content="{Binding Feature}" IsEnabled="{Binding DataContext.CanEditParameters, RelativeSource={RelativeSource AncestorType=Window}}" Margin="0,2,0,0"><ContentControl.Style><Style TargetType="ContentControl" BasedOn="{StaticResource FeatureEditorStyle}"><Style.Triggers><DataTrigger Binding="{Binding Feature}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></ContentControl.Style></ContentControl>
+            <ContentControl Content="{Binding Feature}" ContentTemplateSelector="{StaticResource FeatureEditorSelector}"
+                            IsEnabled="{Binding DataContext.CanEditParameters, RelativeSource={RelativeSource AncestorType=Window}}" Margin="0,2,0,0">
+              <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                  <Style.Triggers>
+                    <Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                  </Style.Triggers>
+                </Style>
+              </ContentControl.Style>
+            </ContentControl>
             <Button Content="{Binding ActionLabel}" Command="{Binding ExecuteCommand}" HorizontalAlignment="Left" Padding="12,6" Margin="0,6,0,0"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
               <Setter Property="IsEnabled" Value="{Binding IsAvailable}"/><Setter Property="Visibility" Value="Collapsed"/>
               <Style.Triggers>
@@ -88,7 +97,7 @@
             <Button Content="收起" Click="Collapse_Click" Style="{StaticResource GhostButton}" Padding="10,7" Margin="4,0,0,0" ToolTip="收起并返回游戏 · Esc"/>
           </StackPanel>
         </Grid>
-        <app:FeatureSearchBox x:Name="SearchArea" Grid.Row="1" Visibility="Collapsed" MaxHeight="170" Margin="0,0,0,6"/>
+        <app:FeatureSearchBox x:Name="SearchArea" Grid.Row="1" Visibility="Collapsed" MaxHeight="130" Margin="0,0,0,6"/>
         <TabControl x:Name="OverlayTabs" Grid.Row="2" Background="Transparent" BorderThickness="0" Padding="0,10,0,0">
           <TabControl.Template><ControlTemplate TargetType="TabControl"><Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>

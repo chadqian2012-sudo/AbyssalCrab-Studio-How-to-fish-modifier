@@ -63,12 +63,6 @@ namespace AbyssalCrab.Runtime
                     ["rustProjection"] = OverlayBatchRenderer.RustProjection, ["rustSelection"] = OverlayBatchRenderer.RustSelection }, false, true });
                 return true;
             }
-            if (id == "combat.feedback.configure")
-            {
-                CombatFeedbackRuntime.Configure(host, args);
-                Call(host, "Reply", new object[] { correlation, true, "战斗反馈设置已应用", new JObject { ["enabled"] = args.Value<bool?>("enabled") ?? false }, false, true });
-                return true;
-            }
             var round = CombatFeedbackRuntime.RoundFor(host);
             bool start = id == "fun.challenge.start";
             if (start || id == "fun.challenge.stop")

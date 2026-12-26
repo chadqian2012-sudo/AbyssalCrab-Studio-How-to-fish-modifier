@@ -2,40 +2,30 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 namespace HowToFishTrainer.App;
 
-public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
+public sealed class FishingViewModel : SaveBackupViewModel
 {
     private readonly FishingDataStore _store;
-    private readonly SaveBackupService _backup;
-    private readonly bool _fileStorage;
     private readonly Func<bool> _gameRunning;
     private bool _gameWasRunning;
     private FishingSession? _pendingSessionEnd;
-    private readonly DispatcherTimer? _timer;
     private FishingData _data;
-    private bool _disposed, _busy, _tickBusy;
     private string _status = "鱼获由你补记；图鉴读取 local.txt 的发现状态。", _query = "", _codexStatus = "尚未读取存档图鉴";
     private string _species = "", _weight = "", _place = "", _equipment = "", _note = "", _sessionName = "休闲钓鱼";
     private double? _lastValidWeight;
     private string _catchTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
     private FishingSession? _selectedSession;
     private FishingCatch? _selectedCatch;
-    private SaveBackupEntry? _selectedBackup;
-    private DateTimeOffset _lastAutoAttempt = DateTimeOffset.MinValue, _lastCodexRead = DateTimeOffset.MinValue;
-    private string? _backupSignature;
-    private int _backupContext;
+    private DateTimeOffset _lastCodexRead = DateTimeOffset.MinValue;
     private readonly HashSet<int> _discovered = new();
     private readonly List<FishingSpecies> _catalog = FishingCatalog.All.ToList();
     private readonly Dictionary<Guid, int[]> _searchBySession = new();
@@ -46,17 +36,13 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
     private Dictionary<string, (int Count, double? BestKg)> _speciesTotals = new();
     private readonly Dictionary<Guid, int> _weightRecords = new();
     private int _totalLogged;
-    public event PropertyChangedEventHandler? PropertyChanged;
     public ObservableCollection<FishingSession> Sessions { get; } = new();
     public ObservableCollection<FishingCatch> Catches { get; } = new();
     public ObservableCollection<FishingCodexRow> Codex { get; } = new();
-    public ObservableCollection<SaveBackupEntry> Backups { get; } = new();
     public ObservableCollection<string> Accounts { get; } = new();
     public IEnumerable<string> SpeciesNames => _catalog.Select(s => s.Name).Concat(_data.Catches.Select(c => c.Species)).Distinct(StringComparer.CurrentCultureIgnoreCase).Order();
     public NumericInput CountInput { get; } = new("数量", 1, 1, 10000, true);
-    public bool Busy { get => _busy; private set { Set(ref _busy, value); Changed(nameof(CanEdit)); } }
-    public bool CanEdit => !_disposed && !Busy && _store.Writable;
-    public bool Writable => !_disposed && _store.Writable;
+    public override bool Writable => !Disposed && _store.Writable;
     public string Status { get => _status; private set => Set(ref _status, value); }
     public string CodexStatus { get => _codexStatus; private set => Set(ref _codexStatus, value); }
     public string SpeciesText { get => _species; set => Set(ref _species, value ?? ""); }
@@ -98,15 +84,14 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
         }
     }
     public FishingCatch? SelectedCatch { get => _selectedCatch; set => Set(ref _selectedCatch, value); }
-    public SaveBackupEntry? SelectedBackup { get => _selectedBackup; set => Set(ref _selectedBackup, value); }
-    public string SaveRoot
+    public override string SaveRoot
     {
         get => _data.SaveRoot;
         set
         {
             if (Busy) return;
             if (value == _data.SaveRoot) { RefreshAccounts(); return; }
-            if (Change(d => d.SaveRoot = value ?? "")) { _backupContext++; Changed(); _backupSignature = null; _lastAutoAttempt = DateTimeOffset.MinValue; RefreshAccounts(); }
+            if (Change(d => d.SaveRoot = value ?? "")) { BackupSettingsChanged(); RefreshAccounts(); }
         }
     }
     public string Account
@@ -118,13 +103,13 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
             if (Change(d => d.Account = value ?? "")) { Changed(); _discovered.Clear(); RefreshCodex(); _lastCodexRead = DateTimeOffset.MinValue; }
         }
     }
-    public bool AutoBackup
+    public override bool AutoBackup
     {
         get => _data.AutoBackup;
         set
         {
             if (Busy || value == _data.AutoBackup) return;
-            if (Change(d => d.AutoBackup = value)) { _backupContext++; Changed(); _lastAutoAttempt = DateTimeOffset.MinValue; _backupSignature = null; }
+            if (Change(d => d.AutoBackup = value)) { BackupSettingsChanged(); }
         }
     }
     public string ActiveSessionText
@@ -139,24 +124,20 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
     }
     public string Summary { get; private set; } = "暂无场次，请先开始一局或记录鱼获。";
     public string PersonalStats { get; private set; } = "";
-    public string BackupStatus { get; private set; } = "自动备份每 10 分钟检测磁盘存档变化；恢复只覆盖备份里的同名文件，其余文件保留。";
     public ICommand BeginSessionCommand => new RelayCommand(BeginSession);
     public ICommand FinishSessionCommand => new RelayCommand(() => FinishSession("手动结束"));
     public ICommand AddCatchCommand => new RelayCommand(AddCatch);
     public ICommand RefreshCodexCommand => new RelayCommand(() => _ = ReadCodexAsync());
-    public ICommand CreateBackupCommand => new RelayCommand(() => _ = CreateBackupAsync());
-    public ICommand RefreshBackupsCommand => new RelayCommand(() => _ = RefreshBackupsAsync());
 
     public FishingViewModel(string? dataDirectory = null, string? saveRoot = null, Func<bool>? gameRunning = null, bool startTimer = true)
+        : base(dataDirectory, gameRunning, startTimer)
     {
-        _fileStorage = dataDirectory != null;
         _gameRunning = gameRunning ?? SaveBackupService.IsGameRunning;
         _store = new(dataDirectory == null ? null : Path.Combine(dataDirectory, "fishing-journal.json"));
         _data = _store.Load();
         _species = _data.LastSpecies; CountInput.Value = _data.LastCount; _weight = _data.LastWeightKg?.ToString("G", CultureInfo.InvariantCulture) ?? "";
         _lastValidWeight = _data.LastWeightKg;
         _place = _data.LastPlace; _equipment = _data.LastEquipment; _note = _data.LastNote; _sessionName = _data.LastSessionName;
-        _backup = new(Path.Combine(dataDirectory ?? Path.GetTempPath(), "save-backups"), gameRunning);
         // A crash ends the prior session at its last persisted heartbeat, never at the next launch.
         if (_store.Writable && _data.Sessions.SingleOrDefault(s => s.Ended == null) is FishingSession interrupted)
         {
@@ -166,11 +147,7 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
         if (_data.SaveRoot.Length == 0 && saveRoot != null) Change(d => d.SaveRoot = saveRoot);
         if (_store.Warning.Length != 0) Status = _store.Warning;
         RefreshAll(); RefreshAccounts();
-        if (startTimer && dataDirectory != null)
-        {
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
-            _timer.Tick += TimerTick; _timer.Start();
-        }
+        StartTimer();
     }
     private bool Change(Action<FishingData> action)
     {
@@ -422,7 +399,7 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
     }
     public async Task ReadCodexAsync()
     {
-        if (Busy || _disposed) return;
+        if (Busy || Disposed) return;
         if (!Accounts.Contains(Account)) RefreshAccounts();
         if (!Accounts.Contains(Account)) { CodexStatus = "请先选择存档账号"; return; }
         string account = Account, root = SaveRoot;
@@ -445,89 +422,36 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
                 if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("CreaturesToList", out var entries) || entries.ValueKind != JsonValueKind.Array) throw new InvalidDataException("存档缺少图鉴数组");
                 return entries.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("ID", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out _)).Select(e => e.GetProperty("ID").GetInt32()).ToHashSet();
             });
-            if (_disposed || root != SaveRoot || account != Account) return;
+            if (Disposed || root != SaveRoot || account != Account) return;
             _discovered.Clear(); _discovered.UnionWith(ids); RefreshCodex();
             CodexStatus = $"已读取磁盘图鉴 · 当前目录匹配 {_catalog.Count(s => ids.Contains(s.Id))}/{_catalog.Count} 种 · {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException) { _discovered.Clear(); RefreshCodex(); CodexStatus = "本次图鉴读取失败 · " + e.Message; }
         finally { Busy = false; }
     }
-    public async Task CreateBackupAsync(string reason = "手动备份")
+    protected override async Task BeforeBackupTickAsync(DateTimeOffset now)
     {
-        if (!CanEdit || !_fileStorage || string.IsNullOrWhiteSpace(SaveRoot)) return;
-        string root = SaveRoot; _backupContext++; Busy = true;
-        try
+        bool running = _gameRunning();
+        var active = _data.Sessions.SingleOrDefault(s => s.Ended == null);
+        if (_gameWasRunning && !running && Writable && _pendingSessionEnd == null && active != null)
         {
-            var entry = await Task.Run(() => _backup.Create(root, reason));
-            _backupSignature = entry.SourceSignature;
-            // Only the current comparison baseline needs this potentially large metadata string.
-            entry = entry with { SourceSignature = null };
-            Backups.Insert(0, entry); SelectedBackup = entry; BackupStatus = "备份完成 · " + entry.Display;
+            var ended = now < active.LastActive ? active.LastActive : now;
+            _pendingSessionEnd = active with { LastActive = ended, Ended = ended, EndReason = "游戏退出" };
+            Changed(nameof(ActiveSessionText)); RefreshSummary();
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException) { BackupStatus = "备份失败，游戏存档未改动 · " + e.Message; }
-        finally { Busy = false; Changed(nameof(BackupStatus)); }
-    }
-    public async Task RefreshBackupsAsync()
-    {
-        if (Busy || _disposed || !_fileStorage) return; Busy = true;
-        try { var list = await Task.Run(() => _backup.List()); Backups.Clear(); foreach (var b in list) Backups.Add(b); SelectedBackup = Backups.FirstOrDefault(); }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException) { BackupStatus = "备份列表读取失败 · " + e.Message; Changed(nameof(BackupStatus)); }
-        finally { Busy = false; }
-    }
-    public async Task RestoreSelectedAsync()
-    {
-        if (!CanEdit || SelectedBackup == null || !_fileStorage || string.IsNullOrWhiteSpace(SaveRoot)) return;
-        string root = SaveRoot; var selected = SelectedBackup; _backupContext++; Busy = true;
-        try
+        _gameWasRunning = running;
+        bool sessionRecording = SavePendingSessionEnd();
+        active = _data.Sessions.SingleOrDefault(s => s.Ended == null);
+        if (sessionRecording && active != null && now - active.LastActive >= TimeSpan.FromSeconds(30))
         {
-            var recovery = await Task.Run(() => _backup.Restore(selected, root));
-            Backups.Insert(0, recovery); _backupSignature = null;
-            BackupStatus = "恢复完成；当前存档已另存为「恢复前自动备份」。Steam 云同步若提示冲突，请核对本地存档时间。";
+            Change(d => d.Sessions[d.Sessions.FindIndex(s => s.Id == active.Id)] = active with { LastActive = now });
+            Changed(nameof(ActiveSessionText)); RefreshSummary();
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException) { BackupStatus = "恢复未完成 · " + e.Message; }
-        finally { Busy = false; Changed(nameof(BackupStatus)); }
+        if (now - _lastCodexRead >= TimeSpan.FromSeconds(30)) { _lastCodexRead = now; await ReadCodexAsync(); }
     }
-    private async void TimerTick(object? sender, EventArgs e) { try { await TickAsync(DateTimeOffset.UtcNow); } catch (Exception error) { Status = "后台记录暂停 · " + error.Message; } }
-    public async Task TickAsync(DateTimeOffset now)
+    public override void Dispose()
     {
-        if (_disposed || _tickBusy || Busy) return; _tickBusy = true;
-        try
-        {
-            bool running = _gameRunning();
-            var active = _data.Sessions.SingleOrDefault(s => s.Ended == null);
-            if (_gameWasRunning && !running && Writable && _pendingSessionEnd == null && active != null)
-            {
-                var ended = now < active.LastActive ? active.LastActive : now;
-                _pendingSessionEnd = active with { LastActive = ended, Ended = ended, EndReason = "游戏退出" };
-                Changed(nameof(ActiveSessionText)); RefreshSummary();
-            }
-            _gameWasRunning = running;
-            bool sessionRecording = SavePendingSessionEnd();
-            active = _data.Sessions.SingleOrDefault(s => s.Ended == null);
-            if (sessionRecording && active != null && now - active.LastActive >= TimeSpan.FromSeconds(30))
-            {
-                Change(d => d.Sessions[d.Sessions.FindIndex(s => s.Id == active.Id)] = active with { LastActive = now });
-                Changed(nameof(ActiveSessionText)); RefreshSummary();
-            }
-            if (now - _lastCodexRead >= TimeSpan.FromSeconds(30)) { _lastCodexRead = now; await ReadCodexAsync(); }
-            if (!_disposed && AutoBackup && Writable && now - _lastAutoAttempt >= TimeSpan.FromMinutes(10))
-            {
-                _lastAutoAttempt = now;
-                string root = SaveRoot; int context = _backupContext;
-                bool CurrentCheck() => !_disposed && AutoBackup && Writable && context == _backupContext && root == SaveRoot;
-                string sig; try { sig = await Task.Run(() => _backup.Signature(root)); }
-                catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException) { if (CurrentCheck()) { BackupStatus = "自动备份未执行 · " + e.Message; Changed(nameof(BackupStatus)); } return; }
-                if (!CurrentCheck()) return;
-                if (sig != _backupSignature) await CreateBackupAsync("自动备份");
-            }
-        }
-        finally { _tickBusy = false; }
-    }
-    public void Dispose()
-    {
-        if (_disposed) return;
-        _backupContext++;
-        _timer?.Stop(); if (_timer != null) _timer.Tick -= TimerTick;
+        if (Disposed) return;
         if (Writable) Change(d =>
         {
             if (SpeciesText.Trim().Length <= 80) d.LastSpecies = SpeciesText.Trim();
@@ -538,8 +462,6 @@ public sealed class FishingViewModel : INotifyPropertyChanged, IDisposable
             if (Note.Length <= 500) d.LastNote = Note;
             if (SessionName.Trim().Length is > 0 and <= 80) d.LastSessionName = SessionName.Trim();
         });
-        FinishSession("退出时结束"); _disposed = true; _store.Dispose(); Changed(nameof(CanEdit));
+        FinishSession("退出时结束"); base.Dispose(); _store.Dispose();
     }
-    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null) { if (EqualityComparer<T>.Default.Equals(field, value)) return false; field = value; Changed(name); return true; }
 }

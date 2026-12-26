@@ -55,6 +55,8 @@ public sealed class TrainerUserPreferences
             Crosshair = Read("crosshair"), Roulette = Read("roulette"),
             SlotMachine = Read("slotMachine"), RoomMembers = Read("roomMembers"), Session = Read("session")
         };
+        result.General.Remove("combatFeedback");
+        result.Session.Remove("combatFeedback");
         if (root.TryGetProperty("features", out var features) && features.ValueKind == JsonValueKind.Object)
             foreach (var feature in features.EnumerateObject())
                 if (feature.Value.ValueKind == JsonValueKind.Object) result.Features[feature.Name] = ParameterValues.Read(feature.Value);

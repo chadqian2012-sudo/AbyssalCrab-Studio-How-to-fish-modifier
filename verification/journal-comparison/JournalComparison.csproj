@@ -5,9 +5,10 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <Nullable>enable</Nullable>
-    <AppDirectory Condition="'$(AppDirectory)' == ''">$(MSBuildThisFileDirectory)..\..\source\HowToFishTrainer\bin\Release\net8.0-windows7.0</AppDirectory>
+    <JournalAssembly Condition="'$(JournalAssembly)' == ''">AbyssalCrab.Angler</JournalAssembly>
+    <AppDirectory Condition="'$(AppDirectory)' == ''">$(MSBuildThisFileDirectory)..\..\source\AnglerCompanion\bin\Release\net8.0-windows</AppDirectory>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="HowToFishTrainer" HintPath="$(AppDirectory)/HowToFishTrainer.dll" />
+    <Reference Include="$(JournalAssembly)" HintPath="$(AppDirectory)/$(JournalAssembly).dll" />
   </ItemGroup>
 </Project>
