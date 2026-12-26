@@ -123,10 +123,17 @@ static class OverlayVerification
         Check(store.Value.Features[move.Descriptor.Id].Number("value") == 2.5 && store.Value.Features[spin.Descriptor.Id].Number("spinSpeed") == 7.25,
             "Persistence captures offscreen feature last-valid values");
         var item = Feature(vm, "generation.item"); item.SearchText = "  1  ";
+        Select(vm, "物品生成");
+        Check(vm.CatalogEditor == item && vm.ActiveGenerator == item && vm.DisplayFeatures.Count == 0,
+            "Catalog uses only its dedicated editor");
         var oldOption = item.FilteredOptions.Single();
         Check(oldOption.Id == 11 && ReferenceEquals(item.SelectedOption, oldOption), "Partial numeric ID search selects the matching item after trimming");
         item.SelectedSight = oldOption.Sights.Single(); item.QuantityInput.Text = "3"; item.QuantityInput.Text = "-";
+        Select(vm, "世界传送");
+        Check(vm.ActiveGenerator == null && vm.CatalogEditor == item && vm.IsTeleportPage,
+            "Leaving the catalog retains its editor without an active generator");
         runtime.CatalogRevision++; vm.RefreshCatalogCommand.Execute(null); Pump();
+        Select(vm, "物品生成");
         Check(ReferenceEquals(item, Feature(vm, "generation.item")) && ReferenceEquals(move, Feature(vm, move.Descriptor.Id)), "Catalog refresh keeps generator and ordinary feature instances");
         Check(item.SelectedOption?.Id == 11 && item.SelectedOption.Name.EndsWith("1") && item.SelectedSight?.Id == "scope" && item.QuantityInput.Text == "-"
             && !ReferenceEquals(oldOption, item.SelectedOption) && ReferenceEquals(item.FilteredOptions.Single(), item.SelectedOption),
@@ -139,6 +146,16 @@ static class OverlayVerification
         Check(new[] { spin, magic }.All(feature => vm.SelectedOverlayPanel!.Items.Any(shortcut =>
             ReferenceEquals(shortcut.SourceFeature, feature) && shortcut.Feature == null && shortcut.Kind == "feature" && shortcut.ActionLabel == "打开设置")),
             "Complex-feature shortcuts expose the shared status without adding a second editor or activation action");
+        Select(vm, "鱼类生成");
+        var fish = Feature(vm, "generation.fish");
+        Check(vm.CatalogEditor == fish && vm.ActiveGenerator == fish, "Changing catalogs replaces the editor");
+        Select(vm, "幸运娱乐");
+        vm.Disconnect();
+        Check(vm.CatalogEditor == null, "Disconnect releases the hidden catalog and its former client");
+        vm.Connect(new OverlayFixtureRuntime(), CapabilityMatrix.For(SessionMode.Host, false)); Pump();
+        Select(vm, "鱼类生成");
+        Check(vm.CatalogEditor == Feature(vm, "generation.fish") && vm.CatalogEditor != fish,
+            "The reopened catalog uses the new session");
         Close(vm);
     }
 

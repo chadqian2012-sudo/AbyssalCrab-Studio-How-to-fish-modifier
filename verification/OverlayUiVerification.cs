@@ -576,7 +576,17 @@ static class OverlayUiVerification
         var overlayView = (TrainerContentView)overlay.FindName("TrainerContent");
         int callsBeforeRender = runtime.Calls.Count;
         int explicitCleanupCall = -1;
-        for (int i = 0; i < tabs.Items.Count; i++) { tabs.SelectedIndex = i; Render(content, Path.Combine(output, "overlay-tab-" + i + ".png")); }
+        for (int i = 0; i < tabs.Items.Count; i++)
+        {
+            tabs.SelectedIndex = i;
+            Render(content, Path.Combine(output, "overlay-tab-" + i + ".png"));
+            if (i != 0) continue;
+            var movement = vm.AllFeatures.Single(f => f.Descriptor.Id == "player.move.multiplier");
+            var health = vm.AllFeatures.Single(f => f.Descriptor.Id == "player.health.lock");
+            Check(Find<NumericInputBox>(content).Count(box => box.Input == movement.ValueInput && box.ActualHeight > 0) == 1 &&
+                Find<System.Windows.Controls.Primitives.ToggleButton>(content).Count(b => b.DataContext == health && b.ActualHeight > 0) == 1,
+                "Pinned numeric and toggle shortcuts each render one editor for the shared feature");
+        }
         foreach (string query in new[] { "连杀热潮", "combat.feedback", "钓鱼手记", "journal.fishing" })
         {
             vm.FeatureQuery = query;

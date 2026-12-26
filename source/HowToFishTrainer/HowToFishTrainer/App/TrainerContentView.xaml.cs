@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using HowToFishTrainer.Core;
 
 namespace HowToFishTrainer.App;
 
@@ -222,6 +223,29 @@ public partial class TrainerContentView : UserControl
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         try{if(new FileInfo(dialog.FileName).Length>4*1024*1024)throw new InvalidDataException("传送点文件超过 4 MB");Model.ImportTeleportPoints(File.ReadAllText(dialog.FileName));}
         catch(Exception e){Model.PositionStatus="导入失败，现有坐标保持不变 · "+e.Message;}
+    }
+}
+
+// Editor kind is immutable for one model. WPF selects again when a reconnect replaces the model.
+public sealed class FeatureTemplateSelector : DataTemplateSelector
+{
+    public bool Card { get; set; }
+
+    public override DataTemplate? SelectTemplate(object item, DependencyObject container)
+    {
+        if (item is not FeatureItemViewModel feature) return null;
+        string key = feature switch
+        {
+            _ when Card => feature.IsStandardToggle ? "SwitchCard" : "FeatureCardTemplate",
+            { IsSpin: true } => "SpinTemplate",
+            { IsMagicBullet: true } => "MagicBulletTemplate",
+            { Descriptor.Control: FeatureControl.Toggle } => "ToggleTemplate",
+            { Descriptor.Control: FeatureControl.Number } => "NumberTemplate",
+            { Descriptor.Control: FeatureControl.Generator } => "GeneratorTemplate",
+            { Descriptor.Control: FeatureControl.Coordinates } => "CoordinateTemplate",
+            _ => "ActionTemplate"
+        };
+        return (DataTemplate)((FrameworkElement)container).FindResource(key);
     }
 }
 
